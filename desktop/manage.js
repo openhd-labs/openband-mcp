@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync, readlinkSync, renameSync,
   rmSync, symlinkSync, existsSync, chmodSync, realpathSync, lstatSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { RELEASES, VERSION, createUpdates, latest, newer, stableTag } from '../shared/updates.js';
+import { RELEASES, USER_AGENT, VERSION, createUpdates, latest, newer, stableTag } from '../shared/updates.js';
 
 const root = resolve(process.env.OPENBAND_INSTALL_DIR || join(homedir(),'.local','share','openband'));
 const link = join(root,'current');
@@ -76,7 +76,7 @@ export async function manage(command, flags, fetcher=fetch) {
     if (!/^sha256:[a-f0-9]{64}$/.test(asset?.digest) || asset.size>16*1024*1024)
       throw new Error('Missing or invalid official asset metadata.');
     mkdirSync(stage);
-    const res=await fetcher(RELEASES+'/download/'+tag+'/'+name,{signal:AbortSignal.timeout(60000)});
+    const res=await fetcher(RELEASES+'/download/'+tag+'/'+name,{headers:{'User-Agent':USER_AGENT},signal:AbortSignal.timeout(60000)});
     if (!res.ok) throw new Error('Release download failed.');
     const bytes=Buffer.from(await res.arrayBuffer());
     if (bytes.length!==asset.size || 'sha256:'+createHash('sha256').update(bytes).digest('hex')!==asset.digest)

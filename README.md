@@ -8,6 +8,10 @@ OpenBand connects a compatible wearable to an AI agent through the Model Context
 
 [Install with an agent](INSTALL.md) · [Download releases](https://github.com/openhd-labs/openband-mcp/releases) · [Health Memory](docs/HEALTH-MEMORY.md) · [Privacy](PRIVACY.md)
 
+On free `*.workers.dev` endpoints, HTTP 403 with Cloudflare Error 1010 can occur before the MCP handshake. Set `User-Agent: OpenBand-MCP-Client/1.0` on every request. Avoid the default Python-urllib header. Use httpx, requests, curl or Node with an application header. No browser impersonation or custom domain is needed. See [Error 1010 and the GPT Dot test](docs/WORKERS-1010.md).
+
+For [Meta Muse](docs/META-MUSE.md) use **OAuth 2.1**. The static bearer connector can omit Authorization on workers.dev. Register once with `node desktop/openband.js remote register-muse --url https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev`. Both Client ID and Client Secret are required.
+
 ## Try it in a conversation
 
 > How much time did I spend asleep last night? Show time awake separately. Tell me if any samples are missing.

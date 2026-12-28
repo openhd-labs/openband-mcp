@@ -74,10 +74,13 @@ test('managed install verifies bytes, reuses versions, switches and rolls back',
     writeFileSync(join(source,'desktop/openband.js'),'console.log("ok")');
     data=execFileSync('tar',['-czf','-','-C',dir,'source']);
   }
-  const fetcher=async url=>url===API ? Response.json({tag_name:tag,assets:[{
+  const fetcher=async (url,options)=>{
+    assert.equal(options.headers['User-Agent'],'OpenBand/'+VERSION);
+    return url===API ? Response.json({tag_name:tag,assets:[{
     name:'openband-mcp-'+tag+'.tar.gz',size:data.length,
     digest:'sha256:'+createHash('sha256').update(data).digest('hex')
   }]}) : new Response(corrupt ? Buffer.from('bad') : data);
+  };
   prepare();
   const opts={yes:true,target:tag};
   assert.equal((await manage('install',opts,fetcher)).status,'installed');

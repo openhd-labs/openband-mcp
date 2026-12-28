@@ -387,7 +387,7 @@ function renderAuthorizePage({
     <form method="POST" action="/oauth/authorize" autocomplete="off">
       ${hiddenInputs}
       <label class="field" for="passcode">${isMemoryWrite ? 'OPENBAND_OAUTH_PASSCODE' : 'Personal passcode or read token'}</label>
-      <input id="passcode" name="passcode" type="password" required autofocus placeholder="${isMemoryWrite ? 'OPENBAND_OAUTH_PASSCODE' : 'Enter your passcode or read token'}">
+      <input id="passcode" name="passcode" type="password" autocapitalize="off" spellcheck="false" autocorrect="off" required autofocus placeholder="${isMemoryWrite ? 'OPENBAND_OAUTH_PASSCODE' : 'Enter your passcode or read token'}">
       <div class="actions">
         <button class="deny" type="submit" name="decision" value="deny" formnovalidate>Deny</button>
         <button class="approve" type="submit" name="decision" value="approve">Authorize</button>
@@ -1026,7 +1026,7 @@ export function createOAuthCore({
         const codeChallengeMethod = (form.get('code_challenge_method') ?? 'S256').toUpperCase();
         const resource = form.get('resource') ?? `${resolveOrigin(request)}/mcp`;
         const decision = form.get('decision') ?? '';
-        const passcode = form.get('passcode') ?? '';
+        const passcode = (form.get('passcode') ?? '').trim();
 
         const clientCheck = resolveAuthorizeClient(clientId, redirectUri);
         if (!clientCheck.ok) {

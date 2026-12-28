@@ -1,7 +1,8 @@
-# OpenBand MCP v0.1.1
+# OpenBand MCP v0.1.2
 
-- Personal Docker and Cloudflare deployments now list all 23 tools for bearer and newly authorized OAuth clients. Health Memory defaults to non-sensitive reads. Writes require explicit configuration.
-- Inspect health_memory in get_openband_version to distinguish disabled access from missing grants. Configured accounts retain separate stores.
-- Release discovery can use the official GitHub stable redirect when API requests fail or are throttled.
+- Register Meta Muse with OAuth 2.1 using `node desktop/openband.js remote register-muse --url https://YOUR-HOST`. Both callback URLs are included. Keep the printed client secret private.
+- The approval page ignores surrounding whitespace in pasted passcodes and disables automatic capitalization and spell checking.
+- OpenBand clients now send an application User-Agent. The CLI distinguishes Cloudflare Error 1010 from ordinary access denials.
+- Run `python3 scripts/check-mcp.py` to verify the personal deployment version and 23 tools without requesting health records. See [Workers troubleshooting](https://github.com/openhd-labs/openband-mcp/blob/v0.1.2/docs/WORKERS-1010.md) and [Meta Muse setup](https://github.com/openhd-labs/openband-mcp/blob/v0.1.2/docs/META-MUSE.md).
 
-Redeploy the release with existing storage and secrets. Repeat OAuth consent for new permissions. OAuth writes require a separate OPENBAND_OAUTH_PASSCODE. Set OPENBAND_MEMORY_ENABLED=false to disable memory. No mobile binaries are included.
+For managed local installs, review and approve the update before running it. For Docker and Workers, redeploy externally with existing data, bindings and secrets. No mobile app binaries are included.

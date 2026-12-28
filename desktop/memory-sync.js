@@ -1,3 +1,4 @@
+import { USER_AGENT } from '../shared/updates.js';
 import { openHealthMemory } from '../shared/health-memory.js';
 import { checkBatch, maxSyncBytes } from '../shared/memory-sync.js';
 
@@ -19,7 +20,7 @@ export async function syncHealthMemory(directory, {
   async function exchange(rows) {
     const response = await fetch(endpoint,{
       method:rows ? 'POST' : 'GET', redirect:'error', signal:AbortSignal.timeout(timeout),
-      headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      headers:{'User-Agent':USER_AGENT,Authorization:'Bearer '+token,'Content-Type':'application/json'},
       body:rows ? JSON.stringify(rows) : undefined
     });
     if (!response.ok) throw new Error('Memory exchange failed (HTTP '+response.status+').');

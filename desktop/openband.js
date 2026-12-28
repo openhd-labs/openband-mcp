@@ -13,7 +13,7 @@ import { discover, fetchPage, parsePairing, sync } from './bridge.js';
 import {
   clearRemoteConfig,
   createRemoteAdapter,
-  createRemoteClient,
+  createRemoteClient, registerMuse,
   loadRemoteConfig,
   maskToken,
   remoteConfigPath,
@@ -66,6 +66,7 @@ Commands (Operations):
   measure <sensor>                    Run short Mac Bluetooth live measurement (${MEASURE_SENSORS.join('|')})
   memory <subcommand>                 Manage Health Memory (status|mode|context|profile|log|query)
   memory-sync [--apply]               Preview or run optional two-way non-sensitive memory sync
+  remote register-muse --url <url>    Register Meta Muse OAuth (prints a secret to this terminal)
   remote set --url <url> [--token t]  Save remote openband-server URL & read token
   remote status                       Show active remote configuration (token masked)
   remote clear                        Remove saved remote configuration
@@ -1081,6 +1082,15 @@ async function main() {
 
   if (command === 'remote') {
     if (values.demo) throw new Error('The --demo flag does not apply to "openband remote".');
+    if (subcommand === 'register-muse') {
+      if (noSync || values.token || positionals.length !== 2) throw new Error('Use remote register-muse --url <origin> without tokens or offline flags.');
+      const client = await registerMuse(values.url, timeoutMs);
+      console.log(values.json || values.format === 'json' ? JSON.stringify(client) : [
+        'Endpoint: ' + client.endpoint, 'Client ID: ' + client.client_id, 'Client Secret: ' + client.client_secret,
+        'Token authentication: ' + client.token_endpoint_auth_method, 'Scope: ' + client.scope
+      ].join('\n'));
+      return;
+    }
     await handleRemoteCommand(subcommand, values, format);
     return;
   }

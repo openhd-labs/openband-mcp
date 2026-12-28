@@ -1,5 +1,6 @@
 // Release discovery is read-only. No commands or release notes are executed here.
-export const VERSION = '0.1.1';
+export const VERSION = '0.1.2';
+export const USER_AGENT = 'OpenBand/' + VERSION;
 export const REPOSITORY = 'openhd-labs/openband-mcp';
 export const API = 'https://api.github.com/repos/' + REPOSITORY + '/releases/latest';
 export const RELEASES = 'https://github.com/' + REPOSITORY + '/releases';
@@ -18,7 +19,7 @@ export function newer(version, installed = VERSION) {
   return false;
 }
 export async function latest(fetcher = fetch, timeout = 5000) {
-  const res = await fetcher(API, { headers:{'User-Agent':'OpenBand/'+VERSION,Accept:'application/vnd.github+json'},
+  const res = await fetcher(API, { headers:{'User-Agent':USER_AGENT,Accept:'application/vnd.github+json'},
     redirect:'manual', signal:AbortSignal.timeout(timeout) });
   if (!res.ok) {
     await res.body?.cancel();
@@ -35,7 +36,7 @@ async function discover(fetcher, timeout) {
     return (await latest(fetcher, timeout)).tag_name;
   } catch {
     const response = await fetcher(RELEASES + '/latest', {
-      headers: {'User-Agent': 'OpenBand/' + VERSION},
+      headers: {'User-Agent': USER_AGENT},
       redirect: 'manual', signal: AbortSignal.timeout(timeout)
     });
     const location = response.headers.get('location');

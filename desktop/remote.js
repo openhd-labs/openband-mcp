@@ -1,3 +1,4 @@
+import { USER_AGENT } from '../shared/updates.js';
 import { readFileSync, mkdirSync, writeFileSync, renameSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -117,7 +118,7 @@ export function createRemoteClient({ url, token, timeoutMs = DEFAULT_TIMEOUT_MS,
 
   async function request(path, { method = 'GET', params = {}, body, auth = true } = {}) {
     const fullUrl = `${baseUrl}${path}${buildQuery(params)}`;
-    const headers = { Accept: 'application/json' };
+    const headers = { 'User-Agent': USER_AGENT, Accept: 'application/json' };
     if (body !== undefined) {
       headers['Content-Type'] = 'application/json';
     }
@@ -172,6 +173,12 @@ export function createRemoteClient({ url, token, timeoutMs = DEFAULT_TIMEOUT_MS,
         );
       }
       if (response.status === 403) {
+        if (/\berror(?: code)?[:\s]+1010\b|browser signature banned|>1010</i.test(text)) {
+          throw new RemoteApiError(
+            'Cloudflare Error 1010 (HTTP 403). Verify the client or proxy sends a descriptive application User-Agent.',
+            { status: 403, code: 'CLOUDFLARE_1010' }
+          );
+        }
         const isMemoryEndpoint = path.startsWith('/api/v1/memory/') || path === '/api/v1/compare';
         const hint = isMemoryEndpoint
           ? 'This endpoint requires a Health Memory token (or OAuth token with memory opt-in) with sufficient read/write scope; read-only wearable tokens cannot access Health Memory.'
@@ -376,4 +383,37 @@ export function createRemoteAdapter(client) {
     getWearableRecords: ({ kind, date, offset, limit, start_time, end_time, summary_only } = {}) =>
       client.records({ kind, date, offset, limit, start_time, end_time, summary_only })
   };
+}
+
+export async function registerMuse(rawUrl, timeoutMs = DEFAULT_TIMEOUT_MS) {
+  let target;
+  try { target = new URL(rawUrl); } catch { throw new Error('Provide --url https://YOUR-WORKER.workers.dev'); }
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(target.hostname);
+  if ((target.protocol !== 'https:' && !(local && target.protocol === 'http:')) ||
+      target.username || target.password || target.search || target.hash ||
+      !['/', '/mcp', '/mcp/'].includes(target.pathname))
+    throw new Error('Use a trusted HTTPS origin or its /mcp endpoint without credentials or query parameters.');
+
+  const scope = 'openband:read openband:memory:read';
+  const response = await fetch(target.origin + '/oauth/register', {
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
+    headers: { 'User-Agent': USER_AGENT, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      client_name: 'Meta Muse',
+      redirect_uris: [
+        'https://agent.meta.ai/api/hatch/oauth/callback',
+        'https://muse.ai/api/hatch/oauth/callback'
+      ],
+      token_endpoint_auth_method: 'client_secret_post',
+      scope
+    })
+  });
+  if (!response.ok) throw new Error('Muse registration failed (HTTP ' + response.status + ').');
+  const client = await response.json();
+  if (client.scope !== scope) throw new Error('Check the server OAuth memory grant. Muse setup expects read-only personal access.');
+  if (client.token_endpoint_auth_method !== 'client_secret_post' ||
+      ![client.client_id,client.client_secret].every(v => typeof v === 'string' && /^[a-zA-Z0-9_-]{1,512}$/.test(v)))
+    throw new Error('Unexpected OAuth registration response.');
+  return {endpoint: target.origin + '/mcp', client_id: client.client_id, client_secret: client.client_secret,
+    token_endpoint_auth_method: client.token_endpoint_auth_method, scope};
 }
