@@ -42,6 +42,29 @@ Install OpenBand locally from https://github.com/openhd-labs/openband-mcp. Follo
 Deploy OpenBand from https://github.com/openhd-labs/openband-mcp using INSTALL.md. Check what is already installed, ask me to choose Docker or Cloudflare, then verify the remote MCP connection.
 ```
 
+## Connect to an existing remote server
+
+Replace the hostname before sending this prompt to your agent.
+
+```text
+Connect to my OpenBand MCP endpoint at https://YOUR-HOST/mcp over Streamable HTTP. Reuse an existing connection. Verify read access only. Do not change data or start measurements.
+
+Let me enter a read-only bearer token in a secure credential field or connector settings. Never request secrets in chat or expose them in messages, commands or logs. If Authorization cannot be forwarded, use OAuth 2.1 (preferred for Meta Muse). Tell me the exact redirect URI and whether Client ID and Client Secret are required before opening browser consent. Never invent callback URLs.
+
+For direct requests use POST JSON-RPC with these headers on every request:
+User-Agent: OpenBand-MCP-Client/1.0
+Content-Type: application/json
+Accept: application/json, text/event-stream
+Avoid the default Python-urllib header on *.workers.dev to prevent Cloudflare Error 1010.
+
+1. Read the server name, server version and negotiated protocol version from initialize, then send notifications/initialized. Reuse a native connector's handshake if available.
+2. Count all tools across tools/list pages. Expect 23 for personal defaults. If only 13 appear, check the memory grant next.
+3. Call get_openband_version via tools/call. Report deployment, automatic_checks, health_memory.mode and access. Distinguish disabled memory from missing grants.
+4. Call get_wearable_data_catalog via tools/call. Summarize actual date coverage per dimension, sync_state and last_successful_sync. Use available_dates and data_sources to distinguish real measurements, demo data and missing records. Note cached or refreshed data where known. Never report missing values as zero or sync times as measurement times.
+
+Give a verdict and a compact table. Mark hidden details as unverified. If blocked, identify the step and next action. A 401 with missing or malformed means Authorization is absent or malformed. A 401 with invalid means an invalid or expired token. Do not guess from status alone. For 403 with Error 1010 check the User-Agent first.
+```
+
 ## Explore without a device
 
 From a checked-out stable release, with Node.js 22.19 or newer and npm:

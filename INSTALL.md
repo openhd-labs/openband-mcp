@@ -76,6 +76,8 @@ Use distinct high-entropy secrets. Set OPENBAND_PUBLIC_URL for a custom HTTPS do
 
 ## 3. Verify the chosen mode
 
+For a deployed server, copy the [remote connection and verification prompt](README.md#connect-to-an-existing-remote-server) into your agent after replacing the hostname.
+
 Remote clients use Streamable HTTP at `https://YOUR-HOST/mcp`. Check /healthz and authenticate with OAuth or a read-only bearer token. Reserve the ingest token for the phone. See [memory roles](docs/HEALTH-MEMORY.md) for additional permissions. Configure the companion with the HTTPS origin and ingest credential in its private settings.
 
 In the actual client, list tools, call get_openband_version and get_wearable_data_catalog, then check source, dates and sync status. Report missing data as missing. If no bridge exists yet, report installation and pairing separately. Do not start a sensor for a smoke test.
