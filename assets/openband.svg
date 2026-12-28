@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 292" role="img" aria-label="OpenBand. Personal wearable data for AI agents. OpenHD Labs.">
+  <rect width="1280" height="292" fill="#0b1824" rx="24"/>
+  <g fill="none" stroke="#47e5ba" stroke-width="15">
+    <rect x="69" y="76" width="93" height="140" rx="46" transform="rotate(29 115 146)"/>
+    <rect x="121" y="76" width="93" height="140" rx="46" transform="rotate(29 168 146)" opacity=".65"/>
+  </g>
+  <g font-family="system-ui, sans-serif">
+    <text x="275" y="85" fill="#47e5ba" font-size="21" font-weight="600" letter-spacing="4">OPENHD LABS</text>
+    <text x="268" y="170" fill="#f5fafc" font-size="86" font-weight="700" letter-spacing="-3">OpenBand</text>
+    <text x="275" y="222" fill="#b6cdda" font-size="28">Personal wearable data for AI agents</text>
+  </g>
+  <path d="M836 148H896L924 116L950 179L998 53L1039 226L1073 148H1112L1130 122L1155 148H1220" fill="none" stroke="#47e5ba" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

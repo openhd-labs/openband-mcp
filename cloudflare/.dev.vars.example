@@ -1,0 +1,32 @@
+# Copy to open-band/cloudflare/.dev.vars for local `wrangler dev` testing.
+# NEVER commit .dev.vars to Git. For production, use `wrangler secret put <NAME>`.
+
+# Required: two distinct high-entropy random tokens (e.g. `openssl rand -hex 32`)
+OPENBAND_INGEST_TOKEN=replace-with-random-write-only-token
+OPENBAND_READ_TOKEN=replace-with-different-random-read-only-token
+
+# Optional: public origin URL for OAuth 2.1 discovery metadata (auto-detected from request if omitted)
+# OPENBAND_PUBLIC_URL=https://openband.example.com
+
+# Optional: OAuth 2.1 authorization passcode for GPT Dot / Gemini / Claude (falls back to OPENBAND_READ_TOKEN)
+# OPENBAND_OAUTH_PASSCODE=replace-with-oauth-passcode
+
+# Optional: HMAC signing secret for OAuth 2.1 access/refresh tokens (derived from OPENBAND_READ_TOKEN if omitted)
+# OPENBAND_OAUTH_SECRET=replace-with-random-oauth-secret
+
+# Optional: default IANA timezone when date query parameter is omitted
+OPENBAND_TIMEZONE=UTC
+
+# Optional: set to "true" to seed 30 days of synthetic demo data on an empty Durable Object database
+OPENBAND_SEED_DEMO=false
+
+# Optional: JSON array of per-subject Health Memory accounts (see ../docs/HEALTH-MEMORY.md)
+# OPENBAND_MEMORY_ACCOUNTS=[{"subject":"alice","timezone":"UTC","read":"...","write":"...","sync":"..."}]
+
+# Optional (DEFAULT OFF): opt-in Health Memory access for OAuth 2.1 tokens (must match a subject in OPENBAND_MEMORY_ACCOUNTS)
+# OPENBAND_OAUTH_MEMORY_SUBJECT=alice
+# OPENBAND_OAUTH_MEMORY_ROLE=read
+
+# Optional: WebSocket on-demand phone sync timeout (500-30000 ms, default 12000) and cooldown (0-3600000 ms, default 120000)
+# OPENBAND_ON_DEMAND_SYNC_TIMEOUT_MS=12000
+# OPENBAND_ON_DEMAND_SYNC_COOLDOWN_MS=120000

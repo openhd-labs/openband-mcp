@@ -1,0 +1,79 @@
+// Release discovery is read-only. No commands or release notes are executed here.
+export const VERSION = '0.1.0';
+export const REPOSITORY = 'openhd-labs/openband-mcp';
+export const API = 'https://api.github.com/repos/' + REPOSITORY + '/releases/latest';
+export const RELEASES = 'https://github.com/' + REPOSITORY + '/releases';
+export const UPDATE_TOOLS = ['get_openband_version','check_for_updates','get_update_instructions'];
+const day = 86400000;
+const cache = new Map();
+
+export function stableTag(tag) {
+  return typeof tag === 'string' && /^v(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/.test(tag);
+}
+export function newer(version, installed = VERSION) {
+  const b = installed.split('.').map(Number);
+  for (const [i,n] of version.split('.').map(Number).entries()) {
+    if (n !== b[i]) return n > b[i];
+  }
+  return false;
+}
+export async function latest(fetcher = fetch, timeout = 5000) {
+  const res = await fetcher(API, { headers:{'User-Agent':'OpenBand/'+VERSION,Accept:'application/vnd.github+json'},
+    redirect:'error', signal:AbortSignal.timeout(timeout) });
+  if (!res.ok) throw new Error('Release lookup failed: HTTP ' + res.status);
+  const release = await res.json();
+  if (!stableTag(release.tag_name) || release.draft || release.prerelease) throw new Error('Invalid stable release');
+  return release;
+}
+
+export function createUpdates({ deployment='local', automatic=false, offline=false,
+  fetcher=fetch, now=Date.now, state, readCache, writeCache } = {}) {
+  if (!state) {
+    if (!cache.has(deployment)) cache.set(deployment,{});
+    state=cache.get(deployment);
+  }
+  const info = {version:VERSION,deployment,automatic_checks:automatic && !offline,offline};
+  async function check(manual=false) {
+    if (offline || (!manual && !automatic)) return {...info,status:'disabled'};
+    if (!state.result && readCache) Object.assign(state,readCache());
+    if (!manual && state.until>now() && state.result) return {...info,...state.result};
+    if (!state.pending) state.pending=(async()=>{
+      try {
+        const data=await latest(fetcher,manual ? 5000 : 1800);
+        const version=data.tag_name.slice(1);
+        state.result={status:newer(version)?'available':'current',latest:version,
+          details:RELEASES+'/tag/'+data.tag_name,checked_at:new Date(now()).toISOString()};
+        state.until=now()+day;
+      } catch {
+        state.result={status:'unavailable'};
+        state.until=now()+3600000;
+      }
+      try { writeCache?.({until:state.until,result:state.result}); } catch { /* advisory */ }
+      return {...info,...state.result};
+    })().finally(()=>{state.pending=null;});
+    return state.pending;
+  }
+  async function decorate(content) {
+    if (!automatic || offline) return content;
+    const result=await check();
+    if (result.status!=='available') return content;
+    return {...content,openband_update:{...result,requires_confirmation:true}};
+  }
+  function instructions() {
+    const action = {
+      local:'After confirmation run openband update --target vX.Y.Z --yes from a managed installation. Restart your MCP client. For source installs follow INSTALL.md.',
+      docker:'Ask the operator to back up the data volume, stage the stable release and run docker compose up -d --build openband-server from server/ outside MCP.',
+      cloudflare:'Ask the operator to deploy the stable release via Workers Builds or npm run cf:deploy from an authorized workstation. Preserve bindings, migrations and secrets.'
+    }[deployment];
+    return {...info,action,requires_confirmation:true,releases:RELEASES};
+  }
+  function register(server) {
+    for (const [name,description,fn] of [
+      [UPDATE_TOOLS[0],'Report installed version and deployment without network access.',()=>info],
+      [UPDATE_TOOLS[1],'Check the official GitHub stable release, including a link to details. Never installs.',()=>check(true)],
+      [UPDATE_TOOLS[2],'Describe the update procedure for this deployment. Does not run it.',instructions]
+    ]) server.registerTool(name,{description,inputSchema:{},annotations:{readOnlyHint:true,openWorldHint:name===UPDATE_TOOLS[1]}},
+      async()=>{const result=await fn();return {structuredContent:result,content:[{type:'text',text:JSON.stringify(result)}]};});
+  }
+  return {check,decorate,register,instructions};
+}

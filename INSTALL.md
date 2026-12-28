@@ -1,0 +1,77 @@
+# Install OpenBand
+
+Use the latest **stable release** of [openhd-labs/openband-mcp](https://github.com/openhd-labs/openband-mcp/releases/latest). Treat this guide as an installation checklist. Never print secrets, replace a working setup without consent, or claim a device is connected based on demo output.
+
+## 1. Check before changing anything
+
+1. Ask which mode only if unspecified. Inspect the active agent's MCP list, the existing OpenBand command or endpoint and its version. For Codex use `codex mcp list`. Check `command -v openband`, the managed path below and any previously registered source path. Do not print credentials from config files.
+2. If already working, test the connection and stop. Offer [an update](docs/UPDATES.md) separately for an older version. Repair missing components only. Preserve existing pairing, environment, memory, SQLite files, deployment names, data volumes and agent settings.
+3. Check prerequisites for the chosen mode only. Reuse compatible versions. Local and Workers development require Node.js 22.19+ and npm. Check `node -v` and `npm -v`. Check `git --version` only for a source checkout. Docker needs `docker info` and `docker compose version`. Use a project-local Wrangler if already present. Ask before adding system software or creating billable resources.
+4. Obtain the stable tag from the official Releases page. For a **new** checkout replace TAG with the reviewed tag. Do not clone over an existing directory.
+
+```sh
+git clone --depth 1 --branch TAG https://github.com/openhd-labs/openband-mcp.git
+cd openband-mcp
+```
+
+## 2A. Local installation
+
+On macOS or Linux check for `tar`. Run from the reviewed checkout:
+
+```sh
+node install.mjs --yes
+```
+
+The bootstrap uses only Node built-ins. The managed installer verifies the GitHub release digest, stages dependencies, tests the CLI and switches the current link. The default executable is:
+
+```sh
+APP="$HOME/.local/share/openband/current/desktop/openband.js"
+node "$APP" version
+node "$APP" status --local --json
+```
+
+On Windows or for a source install, skip the managed installer. Run `npm ci --omit=dev --ignore-scripts` if dependencies are missing and use the absolute path to desktop/openband.js in that checkout.
+
+Register stdio using the absolute Node path and arguments `["/absolute/path/to/desktop/openband.js","mcp","--local"]`. Use the stable current link for managed installs. For Codex, **only if the entry is absent**:
+
+```sh
+codex mcp add openband -- "$(command -v node)" "$APP" mcp --local
+```
+
+Offer optional daily GitHub checks by setting OPENBAND_UPDATE_CHECK=true in the MCP environment. Leave it unset for fully local operation. If the client supports Skills, link the release's skills/openband-health directory into its skill directory only if missing. For Codex use `$CODEX_HOME/skills` or `~/.codex/skills`. Never overwrite another skill.
+
+**Phone bridge** — With a compatible OpenBand app in the foreground on the same LAN, run `node "$APP" pair` only if unpaired. Enter the pairing code privately at the prompt. Then run `node "$APP" sync --local`.
+
+**Direct Bluetooth on macOS** — Experimental. Requires Xcode command line tools, Bluetooth permission and a compatible device. Check `xcrun swiftc --version`. Configure the verified CoreBluetooth peripheral UUID in ~/.openband/band.uuid and set OPENBAND_BLE_NAME to its exact advertised name in the CLI and MCP environment. Connection syncs the wearable clock to the Mac. Disconnect competing clients. Do not guess IDs or try other devices. Use `--phone` to select the bridge instead.
+
+## 2B. Self-hosted Docker
+
+Use a stable checkout and a persistent volume. If server/.env is missing, generate distinct private values for OPENBAND_INGEST_TOKEN and OPENBAND_READ_TOKEN, for example with two separate runs of `openssl rand -hex 32`, and put them in a private copy of server/.env.example (0600). Never log either value. Set OPENBAND_PUBLIC_URL to the external HTTPS origin and OPENBAND_TIMEZONE to the user's IANA zone. Keep the existing Compose project name across deployments.
+
+```sh
+cd server
+docker compose config -q
+docker compose up -d --build openband-server
+curl -fsS http://127.0.0.1:8787/healthz
+```
+
+Expose the loopback service through an HTTPS reverse proxy or tunnel supporting WebSockets. Do not expose an unauthenticated management interface.
+
+## 2C. Cloudflare Workers
+
+Inspect the target account, existing Worker, Durable Object namespace, migrations, secrets and project configuration before deploying. Never overwrite an unrelated Worker. For new projects, review cloudflare/wrangler.jsonc and choose a unique name and timezone. Check account quotas, pricing and data residency with the user. Free allowances have limits.
+
+Install dev dependencies with `npm ci` only if the locked Wrangler is missing. Use `npx --no-install wrangler whoami` and log in only if needed. Run `npm run cf:dry-run` first. After approval run `npm run cf:deploy`. For a new service provision each missing secret privately:
+
+```sh
+npx --no-install wrangler secret put OPENBAND_INGEST_TOKEN --config cloudflare/wrangler.jsonc
+npx --no-install wrangler secret put OPENBAND_READ_TOKEN --config cloudflare/wrangler.jsonc
+```
+
+Use distinct high-entropy secrets. Set OPENBAND_PUBLIC_URL for a custom HTTPS domain. Keep durable bindings and migration history intact. Do not replace existing secrets to make a test pass.
+
+## 3. Verify the chosen mode
+
+Remote clients use Streamable HTTP at `https://YOUR-HOST/mcp`. Check /healthz and authenticate with OAuth or a read-only bearer token. Reserve the ingest token for the phone. See [memory roles](docs/HEALTH-MEMORY.md) for additional permissions. Configure the companion with the HTTPS origin and ingest credential in its private settings.
+
+In the actual client, list tools, call get_openband_version and get_wearable_data_catalog, then check source, dates and sync status. Report missing data as missing. If no bridge exists yet, report installation and pairing separately. Do not start a sensor for a smoke test.

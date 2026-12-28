@@ -1,0 +1,48 @@
+services:
+  openband-server:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    image: openband-server:latest
+    container_name: openband-server
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${OPENBAND_PORT:-8787}:8787"
+    environment:
+      PORT: 8787
+      HOST: 0.0.0.0
+      OPENBAND_DATA_DIR: /data
+      OPENBAND_INGEST_TOKEN: ${OPENBAND_INGEST_TOKEN:?OPENBAND_INGEST_TOKEN is required}
+      OPENBAND_READ_TOKEN: ${OPENBAND_READ_TOKEN:?OPENBAND_READ_TOKEN is required}
+      OPENBAND_MEMORY_ACCOUNTS: ${OPENBAND_MEMORY_ACCOUNTS:-}
+      OPENBAND_UPDATE_CHECK: ${OPENBAND_UPDATE_CHECK:-false}
+      OPENBAND_SEED_DEMO: ${OPENBAND_SEED_DEMO:-false}
+      OPENBAND_TIMEZONE: ${OPENBAND_TIMEZONE:-UTC}
+      OPENBAND_PUBLIC_URL: ${OPENBAND_PUBLIC_URL:-}
+      OPENBAND_OAUTH_PASSCODE: ${OPENBAND_OAUTH_PASSCODE:-}
+      OPENBAND_OAUTH_SECRET: ${OPENBAND_OAUTH_SECRET:-}
+    volumes:
+      - openband-data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Optional standalone Cloudflare Tunnel sidecar (enable via: docker compose --profile tunnel up -d).
+  # Hosts that already run a shared cloudflared container can attach openband-server via docker-compose.override.yml.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: openband-cloudflared
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      openband-server:
+        condition: service_healthy
+
+volumes:
+  openband-data:
