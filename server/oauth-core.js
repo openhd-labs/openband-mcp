@@ -386,8 +386,8 @@ function renderAuthorizePage({
     ${errorBanner}
     <form method="POST" action="/oauth/authorize" autocomplete="off">
       ${hiddenInputs}
-      <label class="field" for="passcode">Personal passcode or read token</label>
-      <input id="passcode" name="passcode" type="password" required autofocus placeholder="Enter your passcode or read token">
+      <label class="field" for="passcode">${isMemoryWrite ? 'OPENBAND_OAUTH_PASSCODE' : 'Personal passcode or read token'}</label>
+      <input id="passcode" name="passcode" type="password" required autofocus placeholder="${isMemoryWrite ? 'OPENBAND_OAUTH_PASSCODE' : 'Enter your passcode or read token'}">
       <div class="actions">
         <button class="deny" type="submit" name="decision" value="deny" formnovalidate>Deny</button>
         <button class="approve" type="submit" name="decision" value="approve">Authorize</button>
@@ -793,7 +793,7 @@ export function createOAuthCore({
   function verifyPasscode(provided) {
     if (typeof provided !== 'string' || !provided) return false;
     if (oauthPasscode && timingSafeTextEqual(provided, oauthPasscode)) return true;
-    return timingSafeTextEqual(provided, readToken);
+    return liveMemoryGrant?.role !== 'write' && timingSafeTextEqual(provided, readToken);
   }
 
   function resolveAuthorizeClient(clientId, redirectUri) {

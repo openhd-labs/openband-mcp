@@ -4,6 +4,8 @@ The stable channel is [GitHub Releases](https://github.com/openhd-labs/openband-
 
 ## Discovery
 
+If the GitHub API is unavailable or throttled, discovery checks the official latest-release redirect and accepts only a stable version tag in this repository. If both sources fail, the status is unavailable. Installation still requires GitHub asset metadata and a matching digest.
+
 - `get_openband_version` reports the installed version, deployment and check policy without a network request.
 - `check_for_updates` requests stable release metadata from GitHub and returns a details link. Offline and demo sessions do not contact GitHub.
 - `get_update_instructions` gives the procedure for the current deployment.

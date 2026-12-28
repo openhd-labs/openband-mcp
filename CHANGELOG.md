@@ -1,13 +1,7 @@
-# Release history
+# OpenBand MCP v0.1.1
 
-## v0.1.0
+- Personal Docker and Cloudflare deployments now list all 23 tools for bearer and newly authorized OAuth clients. Health Memory defaults to non-sensitive reads. Writes require explicit configuration.
+- Inspect health_memory in get_openband_version to distinguish disabled access from missing grants. Configured accounts retain separate stores.
+- Release discovery can use the official GitHub stable redirect when API requests fail or are throttled.
 
-First public release of the OpenBand MCP server, CLI and Agent Skill.
-
-- Local stdio, Docker and Cloudflare Workers deployments.
-- Sleep stages, activity, heart rate, recovery baselines and quality flags.
-- Optional Health Memory with explicit access modes and event comparisons.
-- Stable release discovery, managed local upgrades and rollback.
-- Experimental direct Bluetooth on macOS. A compatible device and explicit pairing configuration are required.
-
-This release does not include mobile binaries. It is intended for wellness tracking, not diagnosis.
+Redeploy the release with existing storage and secrets. Repeat OAuth consent for new permissions. OAuth writes require a separate OPENBAND_OAUTH_PASSCODE. Set OPENBAND_MEMORY_ENABLED=false to disable memory. No mobile binaries are included.

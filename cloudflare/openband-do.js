@@ -14,7 +14,7 @@ import {
 } from '../shared/health-memory-core.js';
 import {
   createMemoryAccountsCore,
-  resolveOAuthMemoryConfig
+  hostedMemory
 } from '../shared/memory-accounts.js';
 import { createOAuthCore, oauthCorsHeaders } from '../server/oauth-core.js';
 import { DEFAULT_SUBJECT_ID, WEARABLE_KINDS, syncBatchSchema } from '../shared/schema.js';
@@ -124,7 +124,7 @@ export class OpenBandDurableObject extends DurableObject {
       }
 
       try {
-        this.accounts = createMemoryAccountsCore(env.OPENBAND_MEMORY_ACCOUNTS ?? '[]', {
+        const scopedAccounts = createMemoryAccountsCore(env.OPENBAND_MEMORY_ACCOUNTS ?? '[]', {
           defaultTimezone: this.defaultTimezone,
           equal: timingSafeTokenEqual,
           reserved: [
@@ -148,7 +148,17 @@ export class OpenBandDurableObject extends DurableObject {
           })
         });
 
-        const oauthMemoryGrant = resolveOAuthMemoryConfig(this.accounts, {
+        this.accounts = hostedMemory(scopedAccounts, {
+          enabled: env.OPENBAND_MEMORY_ENABLED,
+          bearerRole: env.OPENBAND_MEMORY_ROLE,
+          passcode: env.OPENBAND_OAUTH_PASSCODE,
+          readToken: this.readToken, ingestToken: this.ingestToken, equal: timingSafeTokenEqual,
+          openPersonal: () => ({
+            cache: this.cache, timezone: this.defaultTimezone,
+            memory: openHealthMemoryFromDb(this.db, {
+              timezone: this.defaultTimezone, location: 'server', tablePrefix: 'personal_', ownsDb: false
+            })
+          }),
           subject: String(env.OPENBAND_OAUTH_MEMORY_SUBJECT ?? ''),
           role: String(env.OPENBAND_OAUTH_MEMORY_ROLE ?? '')
         });
@@ -159,7 +169,7 @@ export class OpenBandDurableObject extends DurableObject {
           oauthSecret: String(env.OPENBAND_OAUTH_SECRET ?? ''),
           publicUrl: String(env.OPENBAND_PUBLIC_URL ?? ''),
           db: this.db,
-          memoryGrant: oauthMemoryGrant
+          memoryGrant: this.accounts.oauthGrant
         });
       } catch (error) {
         this.configError = error instanceof Error ? error.message : 'Invalid server configuration.';
@@ -710,7 +720,7 @@ export class OpenBandDurableObject extends DurableObject {
       memory: account?.memory,
       memoryReadOnly: account?.role === 'read',
       name: 'openband-server',
-      updates: { deployment:'cloudflare', automatic:this.updateChecks }
+      updates: { healthMemory: this.accounts.status(account), deployment:'cloudflare', automatic:this.updateChecks }
     });
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
@@ -863,7 +873,7 @@ export class OpenBandDurableObject extends DurableObject {
           }
         }
       }
-      if (account && (requestedBridge || url.searchParams.has('subject_id'))) {
+      if (account && ((!account.personal && requestedBridge) || url.searchParams.has('subject_id'))) {
         return jsonResponse(
           403,
           { ok: false, error: 'Account scope cannot be changed.' },

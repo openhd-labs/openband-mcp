@@ -16,9 +16,10 @@ import {
   MEMORY_KINDS,
   MEMORY_MODES,
   SENSITIVE_MEMORY_KEYS,
+  openHealthMemoryFromDb,
   parseMemoryLogPayload
 } from '../shared/health-memory-core.js';
-import { resolveOAuthMemoryConfig } from '../shared/memory-accounts.js';
+import { hostedMemory } from '../shared/memory-accounts.js';
 import {
   compareEventImpact,
   dailySummary,
@@ -144,12 +145,22 @@ export function createOpenBandServer(config = {}) {
     ? Boolean(config.seedDemo)
     : process.env.OPENBAND_SEED_DEMO === 'true';
   const defaultTimezone = config.defaultTimezone ?? process.env.OPENBAND_TIMEZONE ?? null;
-  const accounts = createMemoryAccounts(config.memoryAccounts ?? process.env.OPENBAND_MEMORY_ACCOUNTS ?? [], {
+  const scopedAccounts = createMemoryAccounts(config.memoryAccounts ?? process.env.OPENBAND_MEMORY_ACCOUNTS ?? [], {
     dataDir, defaultTimezone, equal: timingSafeTokenEqual,
     reserved: [readToken, ingestToken, config.oauthPasscode ?? process.env.OPENBAND_OAUTH_PASSCODE,
       config.oauthSecret ?? process.env.OPENBAND_OAUTH_SECRET]
   });
-  const oauthMemoryGrant = resolveOAuthMemoryConfig(accounts, {
+  const accounts = hostedMemory(scopedAccounts, {
+    enabled: config.memoryEnabled ?? process.env.OPENBAND_MEMORY_ENABLED,
+    bearerRole: config.memoryRole ?? process.env.OPENBAND_MEMORY_ROLE,
+    passcode: config.oauthPasscode ?? process.env.OPENBAND_OAUTH_PASSCODE,
+    readToken, ingestToken, equal: timingSafeTokenEqual,
+    openPersonal: () => ({
+      cache, timezone: defaultTimezone,
+      memory: openHealthMemoryFromDb(cache.db, {
+        timezone: defaultTimezone, location: 'server', tablePrefix: 'personal_', ownsDb: false
+      })
+    }),
     subject: config.oauthMemorySubject ?? process.env.OPENBAND_OAUTH_MEMORY_SUBJECT ?? '',
     role: config.oauthMemoryRole ?? process.env.OPENBAND_OAUTH_MEMORY_ROLE ?? ''
   });
@@ -165,7 +176,7 @@ export function createOpenBandServer(config = {}) {
     publicUrl: config.publicUrl ?? process.env.OPENBAND_PUBLIC_URL ?? '',
     dataDir,
     db: cache.db,
-    memoryGrant: oauthMemoryGrant
+    memoryGrant: accounts.oauthGrant
   });
 
   function authorize(req, requiredRole) {
@@ -301,7 +312,7 @@ export function createOpenBandServer(config = {}) {
       memory: account?.memory,
       memoryReadOnly: account?.role === 'read',
       name: 'openband-server',
-      updates: { deployment:'docker', automatic: process.env.OPENBAND_UPDATE_CHECK === 'true' }
+      updates: { healthMemory: accounts.status(account), deployment:'docker', automatic: process.env.OPENBAND_UPDATE_CHECK === 'true' }
     });
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
@@ -434,7 +445,7 @@ export function createOpenBandServer(config = {}) {
           }
         }
       }
-      if (account && (requestedBridge || url.searchParams.has('subject_id'))) {
+      if (account && ((!account.personal && requestedBridge) || url.searchParams.has('subject_id'))) {
         sendJson(res,403,{ok:false,error:'Account scope cannot be changed.'});
         return;
       }

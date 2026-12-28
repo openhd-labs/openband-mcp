@@ -96,3 +96,20 @@ test('managed install verifies bytes, reuses versions, switches and rolls back',
   await second.manage('update',{yes:true,rollback:true},fetcher);
   assert(readlinkSync(path).endsWith('/v1.0.0'));
 });
+
+test('Workers recover from API throttling using only the official stable redirect',async()=>{
+  const base='https://github.com/openhd-labs/openband-mcp/releases';
+  for (const [location,status] of [
+    [base+'/tag/v99.0.0','available'], [base+'/tag/v'+VERSION,'current'],
+    [base+'/tag/v5.0.0-beta','unavailable'], ['https://example.org/tag/v1.0.0','unavailable']
+  ]) {
+    const fetcher=async (url,options)=>{
+      assert.equal(options.redirect,'manual');
+      if (url===API) return new Response(null,{status:429});
+      assert.equal(url,base+'/latest');
+      return new Response(null,{status:302,headers:{location}});
+    };
+    const updates=createUpdates({deployment:'cloudflare',fetcher,state:{}});
+    assert.equal((await updates.check(true)).status,status);
+  }
+});

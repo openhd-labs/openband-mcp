@@ -264,11 +264,13 @@ export function withHealthMemory(adapter, memory) {
 
 export function registerMemoryTools(server, memory, { readOnly = false } = {}) {
   function tool(name, description, inputSchema, fn, write = false, destructive = false) {
-    if (readOnly && write) return;
+    if (readOnly && write) description = 'Read-only access. Changes require write permission. ' + description;
     server.registerTool(name, { description, inputSchema,
       annotations: { readOnlyHint: !write, destructiveHint: destructive, openWorldHint:false }
     }, async args => {
       try {
+        if (readOnly && write && !(name === 'health_memory_settings' && args.mode === undefined))
+          throw new Error('Health Memory is read-only. Write permission required.');
         if (readOnly && (args.include_sensitive || args.include_revisions))
           throw new Error('This role only permits current non-sensitive records.');
         const result = fn(args);

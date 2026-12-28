@@ -98,6 +98,11 @@ export function initEnvFile(options = {}) {
     `OPENBAND_OAUTH_PASSCODE=${oauthPasscode}`,
     `OPENBAND_OAUTH_SECRET=${oauthSecret}`,
     '',
+    ...Object.entries({
+      OPENBAND_MEMORY_ENABLED: 'true', OPENBAND_MEMORY_ROLE: 'read',
+      OPENBAND_OAUTH_MEMORY_ROLE: 'read', OPENBAND_OAUTH_MEMORY_SUBJECT: '',
+      OPENBAND_UPDATE_CHECK: 'false'
+    }).map(([key, fallback]) => `${key}=${existingValues.get(key) ?? fallback}`),
     '# Optional: scoped memory accounts. Rotate their credentials separately.',
     `OPENBAND_MEMORY_ACCOUNTS=${existingValues.get('OPENBAND_MEMORY_ACCOUNTS') ?? ''}`,
     ''

@@ -23,10 +23,17 @@ OPENBAND_SEED_DEMO=false
 # Optional: JSON array of per-subject Health Memory accounts (see ../docs/HEALTH-MEMORY.md)
 # OPENBAND_MEMORY_ACCOUNTS=[{"subject":"alice","timezone":"UTC","read":"...","write":"...","sync":"..."}]
 
-# Optional (DEFAULT OFF): opt-in Health Memory access for OAuth 2.1 tokens (must match a subject in OPENBAND_MEMORY_ACCOUNTS)
+# In accounts mode OAuth requires a matching subject.
 # OPENBAND_OAUTH_MEMORY_SUBJECT=alice
-# OPENBAND_OAUTH_MEMORY_ROLE=read
+
 
 # Optional: WebSocket on-demand phone sync timeout (500-30000 ms, default 12000) and cooldown (0-3600000 ms, default 120000)
 # OPENBAND_ON_DEMAND_SYNC_TIMEOUT_MS=12000
 # OPENBAND_ON_DEMAND_SYNC_COOLDOWN_MS=120000
+
+# Personal mode lists all 23 tools. Mutations require explicit write access.
+# OAuth writes also require a separate OPENBAND_OAUTH_PASSCODE.
+OPENBAND_MEMORY_ENABLED=true
+OPENBAND_MEMORY_ROLE=read
+OPENBAND_OAUTH_MEMORY_ROLE=read
+OPENBAND_UPDATE_CHECK=false

@@ -30,7 +30,12 @@ test('local demo, offline stdio and HTTP expose the expected features', async t=
     await client.connect(transport);
     try {
       const names=(await client.listTools()).tools.map(x=>x.name);
-      assert.equal(names.includes('get_health_context'),deployment==='local');
+      assert(names.includes('get_health_context'));
+      if (deployment === 'docker') {
+        assert.equal(names.length,23);
+        const denied = await client.callTool({name:'health_memory_settings',arguments:{mode:'automatic',confirmed:true}});
+        assert.equal(denied.isError,true);
+      }
       const call=async name=>(await client.callTool({name,arguments:{}})).structuredContent;
       assert.equal((await call('get_openband_version')).deployment,deployment);
       assert(await call('get_wearable_data_catalog'));

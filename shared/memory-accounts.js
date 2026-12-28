@@ -81,7 +81,7 @@ export function createMemoryAccountsCore(input, {
     stores.clear();
   }
 
-  return { resolve, hasSubject, resolveSubject, close };
+  return { hasAccounts: users.length > 0, resolve, hasSubject, resolveSubject, close };
 }
 
 export function resolveOAuthMemoryConfig(accounts, { subject = '', role = '' } = {}) {
@@ -100,4 +100,49 @@ export function resolveOAuthMemoryConfig(accounts, { subject = '', role = '' } =
     );
   }
   return { subject: normalizedSubject, role: effectiveRole };
+}
+
+// The personal namespace cannot collide with a configured subject or its OAuth grants.
+const personalSubject = '@personal';
+export function hostedMemory(accounts, {
+  enabled = 'true', bearerRole = 'read', subject = '', role = '', readToken,
+  ingestToken, passcode, equal, openPersonal
+}) {
+  if (passcode && equal(passcode, ingestToken)) throw new Error('Ingest and OAuth credentials must differ.');
+  if (!['true', 'false'].includes(String(enabled))) throw new Error('Invalid OPENBAND_MEMORY_ENABLED.');
+  const disabled = String(enabled) === 'false';
+  const personal = !disabled && !accounts.hasAccounts;
+  if (!['read','write'].includes(bearerRole)) throw new Error('Invalid OPENBAND_MEMORY_ROLE.');
+  const grant = disabled ? null : resolveOAuthMemoryConfig(accounts, {subject, role});
+  if (personal && role && !['read','write'].includes(role)) throw new Error('Invalid OPENBAND_OAUTH_MEMORY_ROLE.');
+  const oauthGrant = personal ? {subject: personalSubject, role: role || 'read'} : grant;
+  if (oauthGrant?.role === 'write' && (!passcode || equal(passcode,readToken))) {
+    throw new Error('OAuth memory writes require a separate OPENBAND_OAUTH_PASSCODE.');
+  }
+  let store;
+  function personalAccount(access) {
+    store ??= openPersonal();
+    return {...store, subject: personalSubject, personal: true, role: access};
+  }
+  return {
+    oauthGrant,
+    close: accounts.close,
+    resolve(token, sync = false) {
+      if (disabled || !token || equal(token, ingestToken)) return null;
+      if (personal && !sync && equal(token, readToken)) return personalAccount(bearerRole);
+      return accounts.resolve(token, sync);
+    },
+    resolveSubject(id, access) {
+      if (disabled) return null;
+      if (personal && id === personalSubject) return personalAccount(access);
+      return accounts.resolveSubject(id, access);
+    },
+    status(account) {
+      return {
+        mode: disabled ? 'disabled' : personal ? 'personal' : 'accounts',
+        access: account?.role ?? 'none',
+        ...(!account && {reason: disabled ? 'disabled_by_configuration' : 'not_granted'})
+      };
+    }
+  };
 }

@@ -75,3 +75,6 @@ Use distinct high-entropy secrets. Set OPENBAND_PUBLIC_URL for a custom HTTPS do
 Remote clients use Streamable HTTP at `https://YOUR-HOST/mcp`. Check /healthz and authenticate with OAuth or a read-only bearer token. Reserve the ingest token for the phone. See [memory roles](docs/HEALTH-MEMORY.md) for additional permissions. Configure the companion with the HTTPS origin and ingest credential in its private settings.
 
 In the actual client, list tools, call get_openband_version and get_wearable_data_catalog, then check source, dates and sync status. Report missing data as missing. If no bridge exists yet, report installation and pairing separately. Do not start a sensor for a smoke test.
+
+
+For a personal server expect 23 tools (10 wearable, 10 memory, 3 update). Verify health_memory.access is read and check_for_updates returns current or available. A list of 13 means memory is disabled or the credential lacks a grant. Inspect get_openband_version, then review [memory roles](docs/HEALTH-MEMORY.md). After upgrading from v0.1.0 repeat OAuth consent and refresh the client tool list.
