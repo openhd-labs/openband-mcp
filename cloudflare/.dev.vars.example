@@ -8,7 +8,7 @@ OPENBAND_READ_TOKEN=replace-with-different-random-read-only-token
 # Optional: public origin URL for OAuth 2.1 discovery metadata (auto-detected from request if omitted)
 # OPENBAND_PUBLIC_URL=https://openband.example.com
 
-# Optional: OAuth 2.1 authorization passcode for GPT Dot / Gemini / Claude (falls back to OPENBAND_READ_TOKEN)
+# Optional: OAuth 2.1 authorization passcode for remote MCP clients (falls back to OPENBAND_READ_TOKEN)
 # OPENBAND_OAUTH_PASSCODE=replace-with-oauth-passcode
 
 # Optional: HMAC signing secret for OAuth 2.1 access/refresh tokens (derived from OPENBAND_READ_TOKEN if omitted)

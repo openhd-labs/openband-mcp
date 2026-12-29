@@ -4,13 +4,17 @@
 
 Ask your agent how last night compares with your usual sleep, what changed this week, and how much data supports the answer.
 
+**Meta Muse · OpenAI Dots · Claude · Google Gemini · Codex / Claude Code**
+
+[OpenBand Pro S1](https://openband.dev) · [MIT license](LICENSE)
+
 [1. Install MCP](#1-install-openband-mcp) · [2. Connect your band](#2-connect-your-band) · [3. Connect your personal agent](#3-connect-your-personal-agent)
 
 ## 1. Install OpenBand MCP
 
 Copy **one** prompt into an agent that can run commands. If you already have a server, keep its HTTPS address and skip to step 2.
 
-**Cloud or self-hosted** · Choose this for a remote personal agent, including Meta Muse or GPT Dot.
+**Cloud or self-hosted** · Choose this for a remote personal agent, such as Meta Muse or OpenAI Dots.
 
 ```text
 Deploy the latest stable release from https://github.com/openhd-labs/openband-mcp using INSTALL.md. Check for existing installations first. Help me choose Cloudflare Workers or Docker and ask before creating resources. Verify /healthz, give me the HTTPS /mcp endpoint and prepare a private phone setup QR code. Keep credentials and QR codes out of chat and logs.
@@ -26,7 +30,11 @@ Install the latest stable release of https://github.com/openhd-labs/openband-mcp
 
 ## 2. Connect your band
 
-Install the compatible OpenBand companion app supplied with your device. **This release does not include a mobile installer.** If you have no app, try the [demo](#explore-without-a-device) or use [direct Bluetooth on a compatible Mac](INSTALL.md#2a-local-installation) and skip phone setup.
+**OpenBand Pro S1** appears in Bluetooth as **`Band Pro S1`**. Install the OpenBand companion app on your phone.
+
+[OpenBand Connect](https://openband.dev/connect) is the planned home for iOS and Android downloads and setup prompts. Until it launches, [contact OpenBand](https://openband.dev/pages/contact) for app access and copy the prompts in steps 1 and 3. GitHub releases do not include mobile installers.
+
+You can also skip phone setup with [direct Bluetooth on a compatible Mac](INSTALL.md#2a-local-installation) or [try the demo](#explore-without-a-device).
 
 1. Allow Bluetooth, select your band in the app and sync once.
 2. For a hosted server, scan the private cloud configuration QR code from step 1 in Cloud Sync. For local use, keep the app open on the same network and complete private pairing with the computer.
@@ -62,7 +70,7 @@ node desktop/openband.js brief --demo --markdown
 node desktop/openband.js hr --demo --samples --json
 ```
 
-Demo records are synthetic. Real data requires a compatible device or a populated server. Companion apps are versioned separately. Check [Releases](https://github.com/openhd-labs/openband-mcp/releases) for available assets.
+Demo records are synthetic. Real data requires a compatible device or a populated server.
 
 ## What agents can do
 

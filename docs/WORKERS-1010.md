@@ -6,7 +6,7 @@ A personal Worker can serve MCP on its free `https://<worker>.<subdomain>.worker
 
 If the response contains HTTP 403 **and** Cloudflare code 1010 ("Browser Signature Banned"), Browser Integrity Check (BIC) rejected the HTTP request before it reached the Worker. There may be no Worker log or MCP handshake. On shared workers.dev hostnames, you cannot disable BIC or override it with a skip rule in your own zone. See [Cloudflare Error 1010](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1010/).
 
-A reported GPT Dot cloud computer test hit this with `Python-urllib/3.12`. A plain 403 alone does not identify 1010. For an OpenBand JSON permission error, verify the read credential and OAuth scope. Never use the phone ingest credential for MCP. If you can list 14 tools, the connection already works. Check [memory grants](HEALTH-MEMORY.md).
+A reported OpenAI Dots cloud computer test hit this with `Python-urllib/3.12`. A plain 403 alone does not identify 1010. For an OpenBand JSON permission error, verify the read credential and OAuth scope. Never use the phone ingest credential for MCP. If you can list 14 tools, the connection already works. Check [memory grants](HEALTH-MEMORY.md).
 
 ## Keep the free endpoint
 
@@ -28,7 +28,7 @@ For a quick reachability check, replace the example hostname. This checks the ed
 curl -i -A 'OpenBand-MCP-Client/1.0' https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/healthz
 ```
 
-## Verify in GPT Dot or another cloud computer
+## Verify in OpenAI Dots or another cloud computer
 
 Run [check-mcp.py](../scripts/check-mcp.py) using Python 3.9+ from the actual client environment. It needs no third-party packages. Use only your trusted endpoint. Enter the full URL ending in /mcp and a personal read token at the hidden prompt, or supply OPENBAND_MCP_URL and OPENBAND_READ_TOKEN via a private secret manager. Keep tokens out of chat and shell history.
 

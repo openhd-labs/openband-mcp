@@ -42,7 +42,16 @@ Offer optional daily GitHub checks by setting OPENBAND_UPDATE_CHECK=true in the 
 
 **Phone bridge** — With a compatible OpenBand app in the foreground on the same LAN, run `node "$APP" pair` only if unpaired. Enter the pairing code privately at the prompt. Then run `node "$APP" sync --local`.
 
-**Direct Bluetooth on macOS** — Experimental. Requires Xcode command line tools, Bluetooth permission and a compatible device. Check `xcrun swiftc --version`. Configure the verified CoreBluetooth peripheral UUID in ~/.openband/band.uuid and set OPENBAND_BLE_NAME to its exact advertised name in the CLI and MCP environment. Connection syncs the wearable clock to the Mac. Disconnect competing clients. Do not guess IDs or try other devices. Use `--phone` to select the bridge instead.
+**Direct Bluetooth on macOS** — Experimental. Requires Xcode command line tools, Bluetooth permission and a compatible device. Check `xcrun swiftc --version`. The first-generation **OpenBand Pro S1** advertises as **`Band Pro S1`**.
+
+1. Confirm the device and save its verified CoreBluetooth peripheral UUID in `~/.openband/band.uuid`. The name alone cannot identify your band.
+2. Set `OPENBAND_BLE_NAME` to the exact advertised name in both the terminal and your MCP client's environment. For the standard OpenBand Pro S1, run the following in the terminal.
+
+   ```sh
+   export OPENBAND_BLE_NAME="Band Pro S1"
+   ```
+
+3. Disconnect competing Bluetooth clients before connecting. The connection syncs the band clock to your Mac. Use `--phone` to select the phone bridge instead.
 
 ## 2B. Self-hosted Docker
 
@@ -59,7 +68,7 @@ Expose the loopback service through an HTTPS reverse proxy or tunnel supporting 
 
 ## 2C. Cloudflare Workers
 
-On free `*.workers.dev` endpoints, HTTP 403 with Cloudflare Error 1010 can occur before the MCP handshake. Set `User-Agent: OpenBand-MCP-Client/1.0` on every request. Avoid the default Python-urllib header. Use httpx, requests, curl or Node with an application header. No browser impersonation or custom domain is needed. See [Error 1010 and the GPT Dot test](docs/WORKERS-1010.md).
+On free `*.workers.dev` endpoints, HTTP 403 with Cloudflare Error 1010 can occur before the MCP handshake. Set `User-Agent: OpenBand-MCP-Client/1.0` on every request. Avoid the default Python-urllib header. Use httpx, requests, curl or Node with an application header. No browser impersonation or custom domain is needed. See [Error 1010 and the OpenAI Dots test](docs/WORKERS-1010.md).
 
 For [Meta Muse](docs/META-MUSE.md) use **OAuth 2.1**. The static bearer connector can omit Authorization on workers.dev. Register once with `node desktop/openband.js remote register-muse --url https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev`. Both Client ID and Client Secret are required.
 
@@ -80,7 +89,7 @@ From a trusted terminal with the CLI installed, run `node desktop/openband.js cl
 
 ## 3. Verify the chosen mode
 
-For a deployed server, copy the [remote connection and verification prompt](README.md#connect-to-an-existing-remote-server) into your agent after replacing the hostname.
+For a deployed server, copy the [remote connection and verification prompt](#remote-verification) into your agent after replacing the hostname.
 
 Remote clients use Streamable HTTP at `https://YOUR-HOST/mcp`. Check /healthz and authenticate with OAuth or a read-only bearer token. Reserve the ingest token for the phone. See [memory roles](docs/HEALTH-MEMORY.md) for additional permissions. Configure the companion with the HTTPS origin and ingest credential in its private settings.
 

@@ -93,7 +93,7 @@ export function initEnvFile(options = {}) {
     '# Optional: only needed when running the standalone tunnel profile',
     `CLOUDFLARE_TUNNEL_TOKEN=${tunnelToken}`,
     '',
-    '# Optional: OAuth 2.1 settings for remote MCP clients (ChatGPT Dot, Gemini App, Claude)',
+    '# Optional: OAuth 2.1 settings for remote MCP clients',
     `OPENBAND_PUBLIC_URL=${publicUrl}`,
     `OPENBAND_OAUTH_PASSCODE=${oauthPasscode}`,
     `OPENBAND_OAUTH_SECRET=${oauthSecret}`,
