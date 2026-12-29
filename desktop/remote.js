@@ -224,6 +224,10 @@ export function createRemoteClient({ url, token, timeoutMs = DEFAULT_TIMEOUT_MS,
         }
       }, 'brief'),
     dailySummary: ({ date } = {}) => request('/api/v1/summary', { params: { date } }),
+    personalBaseline: ({ date, baseline_days, include_all_bridges } = {}) =>
+      requestWithUpgradeHint('/api/v1/personal-baseline', {
+        params: {date, baseline_days, include_all_bridges: include_all_bridges ? 'true' : undefined}
+      }, 'personal baseline'),
     recoveryBaseline: ({ date, baseline_days, days, include_all_bridges } = {}) =>
       request('/api/v1/recovery-baseline', {
         params: {
@@ -358,6 +362,7 @@ export function createRemoteAdapter(client) {
     getMorningBrief: ({ date, baseline_days, include_all_bridges } = {}) =>
       client.morningBrief({ date, baseline_days, include_all_bridges }),
     getDailySummary: ({ date } = {}) => client.dailySummary({ date }),
+    getPersonalBaseline: args => client.personalBaseline(args),
     getRecoveryBaseline: ({ date, baseline_days, include_all_bridges } = {}) =>
       client.recoveryBaseline({ date, baseline_days, include_all_bridges }),
     getWorkouts: ({ end_date, days, include_minutes, max_hr } = {}) =>

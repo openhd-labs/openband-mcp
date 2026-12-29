@@ -2,68 +2,55 @@
 
 # OpenBand MCP
 
-**Ask about last night's sleep, see the measurements behind the answer, and keep your data where you choose.**
+Ask your agent how last night compares with your usual sleep, what changed this week, and how much data supports the answer.
 
-OpenBand connects a compatible wearable to an AI agent through the Model Context Protocol. Run it on your computer or host your own HTTPS endpoint. The CLI uses the same queries as the agent.
+[1. Install MCP](#1-install-openband-mcp) · [2. Connect your band](#2-connect-your-band) · [3. Connect your personal agent](#3-connect-your-personal-agent)
 
-[Install with an agent](INSTALL.md) · [Download releases](https://github.com/openhd-labs/openband-mcp/releases) · [Health Memory](docs/HEALTH-MEMORY.md) · [Privacy](PRIVACY.md)
+## 1. Install OpenBand MCP
 
-On free `*.workers.dev` endpoints, HTTP 403 with Cloudflare Error 1010 can occur before the MCP handshake. Set `User-Agent: OpenBand-MCP-Client/1.0` on every request. Avoid the default Python-urllib header. Use httpx, requests, curl or Node with an application header. No browser impersonation or custom domain is needed. See [Error 1010 and the GPT Dot test](docs/WORKERS-1010.md).
+Copy **one** prompt into an agent that can run commands. If you already have a server, keep its HTTPS address and skip to step 2.
 
-For [Meta Muse](docs/META-MUSE.md) use **OAuth 2.1**. The static bearer connector can omit Authorization on workers.dev. Register once with `node desktop/openband.js remote register-muse --url https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev`. Both Client ID and Client Secret are required.
-
-## Try it in a conversation
-
-> How much time did I spend asleep last night? Show time awake separately. Tell me if any samples are missing.
-
-> Compare my resting heart rate with my previous 14 days. How many nights had enough data?
-
-> On evenings when I logged caffeine, how did my sleep differ from evenings when I explicitly logged none?
-
-OpenBand separates measured data, self-reports and synthetic examples. It distinguishes missing samples from zero and reports whether a query refreshed the device or used stored records.
-
-## Choose a home for your data
-
-| Mode | Where it runs | What you need |
-| --- | --- | --- |
-| Local | Your computer, over stdio | Node.js and a compatible phone bridge on the same network, or a configured Bluetooth device on macOS |
-| Self-hosted | Your server, over HTTPS | Docker Compose, persistent storage and an HTTPS endpoint |
-| Cloudflare | Workers and a SQLite-backed Durable Object | A Cloudflare account and Wrangler or Workers Builds |
-
-**Local install prompt**
+**Cloud or self-hosted** · Choose this for a remote personal agent, including Meta Muse or GPT Dot.
 
 ```text
-Install OpenBand locally from https://github.com/openhd-labs/openband-mcp. Follow INSTALL.md, reuse existing tools and settings, then verify MCP in my agent.
+Deploy the latest stable release from https://github.com/openhd-labs/openband-mcp using INSTALL.md. Check for existing installations first. Help me choose Cloudflare Workers or Docker and ask before creating resources. Verify /healthz, give me the HTTPS /mcp endpoint and prepare a private phone setup QR code. Keep credentials and QR codes out of chat and logs.
 ```
 
-**Remote install prompt**
+**Local** · Choose this for an agent that runs on the same computer.
 
 ```text
-Deploy OpenBand from https://github.com/openhd-labs/openband-mcp using INSTALL.md. Check what is already installed, ask me to choose Docker or Cloudflare, then verify the remote MCP connection.
+Install the latest stable release of https://github.com/openhd-labs/openband-mcp locally using INSTALL.md. Reuse existing tools, data and settings. Register local stdio MCP in my agent and guide me through private phone pairing or compatible Mac Bluetooth setup. Keep secrets out of chat and logs.
 ```
 
-## Connect to an existing remote server
+[Installation guide](INSTALL.md) · [Latest release](https://github.com/openhd-labs/openband-mcp/releases/latest)
 
-Replace the hostname before sending this prompt to your agent.
+## 2. Connect your band
+
+Install the compatible OpenBand companion app supplied with your device. **This release does not include a mobile installer.** If you have no app, try the [demo](#explore-without-a-device) or use [direct Bluetooth on a compatible Mac](INSTALL.md#2a-local-installation) and skip phone setup.
+
+1. Allow Bluetooth, select your band in the app and sync once.
+2. For a hosted server, scan the private cloud configuration QR code from step 1 in Cloud Sync. For local use, keep the app open on the same network and complete private pairing with the computer.
+3. Check that the app has synced records. Keep the phone upload credential separate from the agent's read credential.
+
+## 3. Connect your personal agent
+
+For **local stdio**, ask the agent on your computer to list OpenBand tools and check data coverage. For a **remote server**, replace YOUR-HOST below and paste this prompt into the agent you want to use. [Meta Muse](docs/META-MUSE.md) requires both OAuth client fields.
 
 ```text
-Connect to my OpenBand MCP endpoint at https://YOUR-HOST/mcp over Streamable HTTP. Reuse an existing connection. Verify read access only. Do not change data or start measurements.
-
-Let me enter a read-only bearer token in a secure credential field or connector settings. Never request secrets in chat or expose them in messages, commands or logs. If Authorization cannot be forwarded, use OAuth 2.1 (preferred for Meta Muse). Tell me the exact redirect URI and whether Client ID and Client Secret are required before opening browser consent. Never invent callback URLs.
-
-For direct requests use POST JSON-RPC with these headers on every request:
-User-Agent: OpenBand-MCP-Client/1.0
-Content-Type: application/json
-Accept: application/json, text/event-stream
-Avoid the default Python-urllib header on *.workers.dev to prevent Cloudflare Error 1010.
-
-1. Read the server name, server version and negotiated protocol version from initialize, then send notifications/initialized. Reuse a native connector's handshake if available.
-2. Count all tools across tools/list pages. Expect 23 for personal defaults. If only 13 appear, check the memory grant next.
-3. Call get_openband_version via tools/call. Report deployment, automatic_checks, health_memory.mode and access. Distinguish disabled memory from missing grants.
-4. Call get_wearable_data_catalog via tools/call. Summarize actual date coverage per dimension, sync_state and last_successful_sync. Use available_dates and data_sources to distinguish real measurements, demo data and missing records. Note cached or refreshed data where known. Never report missing values as zero or sync times as measurement times.
-
-Give a verdict and a compact table. Mark hidden details as unverified. If blocked, identify the step and next action. A 401 with missing or malformed means Authorization is absent or malformed. A 401 with invalid means an invalid or expired token. Do not guess from status alone. For 403 with Error 1010 check the User-Agent first.
+Connect to https://YOUR-HOST/mcp using Streamable HTTP. Follow the read-only connection checklist at https://github.com/openhd-labs/openband-mcp/blob/main/INSTALL.md#remote-verification. Reuse existing settings. Use secure credential entry or OAuth 2.1, never ask for secrets in chat. Report the server version, tool count, memory access, available dates and last successful sync. Do not start measurements or change data.
 ```
+
+Expect **24 tools** on a default personal server running v0.1.3. A successful connection with no records means you still need a sync. See [Workers Error 1010](docs/WORKERS-1010.md) for HTTP client troubleshooting.
+
+## Ask your first question
+
+> How did I sleep last night compared with my last 30 days? Show the number of nights you used.
+
+> What time do I usually go to bed and wake up? How much did that shift this week?
+
+> Use my morning brief and any check-ins I have allowed you to read. Which changes stand out?
+
+[Personal baseline](docs/PERSONAL-BASELINE.md) compares eight measurements with your own history. [Health Memory](docs/HEALTH-MEMORY.md) adds self-reported context when permitted. The baseline also works with memory disabled.
 
 ## Explore without a device
 

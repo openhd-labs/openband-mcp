@@ -25,7 +25,7 @@ import {
   heartRateSamples,
   heartRateTrend,
   morningBrief,
-  recoveryBaseline,
+  recoveryBaseline, personalBaseline,
   resolveDefaultDay,
   seedDemo,
   sleepSummary,
@@ -1128,19 +1128,20 @@ export class OpenBandDurableObject extends DurableObject {
         const includeAllBridges = parseBoolParam(url.searchParams.get('include_all_bridges'), false);
         const day = requestedDate ?? resolveDefaultDay(this.cache, requestedBridge, 'sleep', this.defaultTimezone);
         return jsonResponse(200, {
-          ...morningBrief(this.cache, requestedBridge, day, baselineDays, { includeAllBridges }),
+          ...morningBrief(this.cache, requestedBridge, day, baselineDays, { includeAllBridges, timezone: this.defaultTimezone }),
           ...this.buildMeta(requestedBridge, onDemand)
         });
       }
 
-      if (pathname === '/api/v1/recovery-baseline') {
+      if (pathname === '/api/v1/recovery-baseline' || pathname === '/api/v1/personal-baseline') {
+        const calculate = pathname === '/api/v1/personal-baseline' ? personalBaseline : recoveryBaseline;
         const requestedDate = parseOptionalDayParam(url.searchParams.get('date'), 'date');
         const daysParam = url.searchParams.get('baseline_days') ?? url.searchParams.get('days');
         const baselineDays = parseIntParam(daysParam, 30, 1, 90, 'baseline_days');
         const includeAllBridges = parseBoolParam(url.searchParams.get('include_all_bridges'), false);
         const day = requestedDate ?? resolveDefaultDay(this.cache, requestedBridge, 'sleep', this.defaultTimezone);
         return jsonResponse(200, {
-          ...recoveryBaseline(this.cache, requestedBridge, day, baselineDays, { includeAllBridges }),
+          ...calculate(this.cache, requestedBridge, day, baselineDays, { includeAllBridges, timezone: this.defaultTimezone }),
           ...this.buildMeta(requestedBridge, onDemand)
         });
       }

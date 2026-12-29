@@ -1,5 +1,5 @@
 // Release discovery is read-only. No commands or release notes are executed here.
-export const VERSION = '0.1.2';
+export const VERSION = '0.1.3';
 export const USER_AGENT = 'OpenBand/' + VERSION;
 export const REPOSITORY = 'openhd-labs/openband-mcp';
 export const API = 'https://api.github.com/repos/' + REPOSITORY + '/releases/latest';

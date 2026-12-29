@@ -61,10 +61,13 @@ def main():
     rpc("notifications/initialized", {}, True)
     names = {tool["name"] for tool in rpc("tools/list", {})["tools"]}
     info = rpc("tools/call", {"name": "get_openband_version", "arguments": {}})["structuredContent"]
-    expected = os.getenv("OPENBAND_EXPECT_VERSION", "0.1.2").lstrip("v")
+    expected = os.getenv("OPENBAND_EXPECT_VERSION", "0.1.3").lstrip("v")
     required = {"get_health_context", "get_wearable_data_catalog", "check_for_updates"}
+    legacy = expected in ("0.1.1", "0.1.2")
+    if not legacy:
+        required.add("get_personal_baseline")
     passed = (info["version"] == expected == init["serverInfo"]["version"]
-              and len(names) == 23 and required <= names)
+              and len(names) == (23 if legacy else 24) and required <= names)
     print(json.dumps({"result": "PASS" if passed else "FAIL", "user_agent": UA,
                       "workers_dev": target.hostname.endswith(".workers.dev"),
                       "version": info["version"], "deployment": info["deployment"],

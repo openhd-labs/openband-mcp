@@ -1696,17 +1696,149 @@ function summarizeBaselineMetric(targetValue, baselineDailyMap, unit, digits = 1
   };
 }
 
-export function recoveryBaseline(cache, bridge, day, baselineDays = 30, options = {}) {
-  // Strictly L1 recovery metrics only; L2 experimental estimates are excluded.
+// A single morning brief reuses the same bounded ranges for both baseline views.
+function baselineReader(cache, bridge, day, days, options) {
+  const rows = new Map();
+  const start = offsetDay(day, -days);
+  const scope = queryOptionsFrom(options);
+  return kind => {
+    if (!rows.has(kind)) rows.set(kind, cache.range(bridge, kind, start, day, scope));
+    return rows.get(kind);
+  };
+}
+
+function groupDaily(records, key, valid, aggregate) {
+  const groups = new Map();
+  for (const row of records) {
+    const samples = key ? row.values?.[key] : [row];
+    if (!Array.isArray(samples)) continue;
+    for (const sample of samples) {
+      if (!valid(sample)) continue;
+      if (!groups.has(row.day)) groups.set(row.day, []);
+      groups.get(row.day).push(sample);
+    }
+  }
+  return new Map([...groups].map(([date, values]) => [date, aggregate(values)]));
+}
+
+function mainSleepByDay(records) {
+  const result = new Map();
+  for (const row of records) {
+    const start = Date.parse(row.start), end = Date.parse(row.end);
+    const span = (end - start) / 60000;
+    if (!(span > 0 && span <= 1440)) continue;
+    // Use only valid, non-overlapping stages within this sleep session.
+    let cursor = start;
+    const stages = [...(row.stages ?? [])].sort((a,b) => Date.parse(a.start) - Date.parse(b.start));
+    const valid = stages.length && stages.every(segment => {
+      const a = Date.parse(segment.start), b = Date.parse(segment.end);
+      if (!(a >= cursor && b > a && b <= end)) return false;
+      cursor = b;
+      return true;
+    });
+    const totals = valid ? computeSleepStages([row]) : null;
+    const asleep = totals ? round(totals.deep + totals.light + totals.rem) : row.asleep_minutes;
+    if (!(asleep > 0 && asleep <= span + 1)) continue;
+    if ((result.get(row.day)?.asleep ?? 0) >= asleep) continue;
+    result.set(row.day, {
+      asleep, deep: totals?.deep ?? null,
+      bedtime: localMinutesFromMidnight(row.start, row.timezone),
+      wake: localMinutesFromMidnight(row.end, row.timezone)
+    });
+  }
+  return result;
+}
+
+function clockLabel(minutes) {
+  if (minutes == null) return null;
+  const m = (Math.round(minutes) + 1440) % 1440;
+  return [Math.floor(m / 60), m % 60].map(x => String(x).padStart(2, '0')).join(':');
+}
+
+export function personalBaseline(cache, bridge, day, days = 30, options = {},
+  read = baselineReader(cache, bridge, day, days, options)) {
+  const nights = mainSleepByDay(read('sleep'));
+  const flags = [];
+  const metrics = {};
+  const positive = n => Number.isFinite(n) && n > 0;
+  const today = dayAt(new Date(), resolveTimezone(cache, bridge, options.timezone ?? read('activity')[0]?.timezone));
+  const sleepField = key => new Map([...nights].map(([d, row]) => [d, row[key]]));
+
+  function add(name, unit, daily, { stratify = false, clock = false, partial = false } = {}) {
+    const target = daily.get(day) ?? null;
+    const history = new Map([...daily].filter(([d,v]) => d < day && d < today && Number.isFinite(v)));
+    let coverage = null;
+    if (stratify) {
+      const covered = nights.has(day) || (target == null && [...history.keys()].some(d => nights.has(d)));
+      coverage = covered ? 'sleep_covered' : 'no_sleep_record';
+      for (const d of history.keys()) if (nights.has(d) !== covered) history.delete(d);
+    }
+    // Cut the clock at the largest gap so a cluster can cross midnight or noon.
+    let origin = 0;
+    if (clock && history.size) {
+      const times = [...history.values()].sort((a,b) => a-b);
+      let gap = times[0] + 1440 - times.at(-1);
+      for (let i = 1; i < times.length; i++) {
+        if (times[i] - times[i-1] > gap) {
+          gap = times[i] - times[i-1];
+          origin = times[i];
+        }
+      }
+    }
+    const unwrap = n => clock && n < origin ? n + 1440 : n;
+    const values = new Map([...history].map(([d,v]) => [d, unwrap(v)]));
+    const result = summarizeBaselineMetric(partial || target == null ? null : unwrap(target), values, unit, clock ? 0 : 1);
+    const n = result.baseline_observed_days;
+    metrics[name] = {
+      unit, target_value: clock ? clockLabel(target) : target,
+      baseline_median: clock ? clockLabel(result.baseline_median) : result.baseline_median,
+      delta_from_median: clock && result.delta_from_median != null
+        ? (result.delta_from_median + 2160) % 1440 - 720 : result.delta_from_median,
+      baseline_observed_days: n,
+      maturity: n < 7 ? 'collecting' : n < 14 ? 'preliminary' : n < 30 ? 'usable' : 'established',
+      status: partial && target != null ? 'partial_day' : result.status,
+      ...(coverage && { coverage })
+    };
+  }
+
+  add('sleep_asleep_minutes', 'min', sleepField('asleep'));
+  add('deep_sleep_minutes', 'min', sleepField('deep'));
+  add('bedtime', 'min', sleepField('bedtime'), {clock:true});
+  add('wake_time', 'min', sleepField('wake'), {clock:true});
+  add('resting_heart_rate_bpm', 'bpm', groupDaily(read('heart_rate'), null,
+    r => positive(r.bpm) && r.bpm <= 300, computeRestingHeartRate), {stratify:true});
+  add('sdk_hrv', wearableUnits.hrv.sdk_hrv, groupDaily(read('hrv'), 'sdk_hrv', positive, mean), {stratify:true});
+  add('spo2_percent', '%', groupDaily(read('spo2'), 'percent', v => positive(v) && v <= 100, mean));
+  add('steps', 'count', groupDaily(read('activity'), 'steps', v => Number.isSafeInteger(v) && v >= 0,
+    values => values.reduce((a,b) => a+b, 0)), {partial:day >= today});
+
+  const scope = queryOptionsFrom(options);
+  const other = checkOtherBridgesFlag(cache, bridge, scope);
+  if (other) flags.push(other);
+  const records = ['sleep','heart_rate','hrv','spo2','activity'].flatMap(read);
+  if (new Set(records.map(r => r.device).filter(Boolean)).size > 1)
+    flags.push(makeQualityFlag('device_changed','info','Multiple devices contributed to this window.'));
+  const fields = Object.values(metrics);
+  return {
+    day, baseline_window: {start:offsetDay(day,-days), end:offsetDay(day,-1), requested_days:days},
+    metrics, include_all_bridges:Boolean(scope.includeAllBridges),
+    data_status: fields.some(m => m.target_value != null) ? 'available' :
+      fields.some(m => m.baseline_observed_days) ? 'baseline_only' : 'missing_for_requested_range',
+    data_sources:[...new Set(records.map(r => r.source))], quality_flags:flags,
+    non_medical_disclaimer:NON_MEDICAL_DISCLAIMER
+  };
+}
+
+export function recoveryBaseline(cache, bridge, day, baselineDays = 30, options = {},
+  read = baselineReader(cache, bridge, day, baselineDays, options)) {
   const queryOpts = queryOptionsFrom(options);
   const windowStart = offsetDay(day, -baselineDays);
   const windowEnd = offsetDay(day, -1);
-
-  const sleepRange = cache.range(bridge, 'sleep', windowStart, day, queryOpts);
-  const hrRange = cache.range(bridge, 'heart_rate', windowStart, day, queryOpts);
-  const hrvRange = cache.range(bridge, 'hrv', windowStart, day, queryOpts);
-  const spo2Range = cache.range(bridge, 'spo2', windowStart, day, queryOpts);
-  const tempRange = cache.range(bridge, 'temperature', windowStart, day, queryOpts);
+  const sleepRange = read('sleep');
+  const hrRange = read('heart_rate');
+  const hrvRange = read('hrv');
+  const spo2Range = read('spo2');
+  const tempRange = read('temperature');
 
   const allRecords = [...sleepRange, ...hrRange, ...hrvRange, ...spo2Range, ...tempRange];
 
@@ -2248,14 +2380,18 @@ function dedupeQualityFlags(flags) {
 export function morningBrief(cache, bridge, day, baselineDays = 30, options = {}) {
   const sleep = sleepSummary(cache, bridge, day, baselineDays, options);
   const summary = dailySummary(cache, bridge, day, options);
-  const baseline = recoveryBaseline(cache, bridge, day, baselineDays, options);
+  const read = baselineReader(cache, bridge, day, baselineDays, options);
+  const baseline = recoveryBaseline(cache, bridge, day, baselineDays, options, read);
+  const personal = personalBaseline(cache, bridge, day, baselineDays, options, read);
   const qualityFlags = dedupeQualityFlags([
     ...(sleep.quality_flags ?? []),
+    ...personal.quality_flags,
     ...(baseline.quality_flags ?? [])
   ]);
   const dataSources = [...new Set([
     ...(sleep.data_sources ?? []),
     ...(summary.data_sources ?? []),
+    ...personal.data_sources,
     ...(baseline.data_sources ?? [])
   ])];
   const dataStatus = summary.data_status === 'available' || sleep.data_status === 'available'
@@ -2272,6 +2408,7 @@ export function morningBrief(cache, bridge, day, baselineDays = 30, options = {}
     sleep,
     summary,
     baseline,
+    personal_baseline: personal,
     non_medical_disclaimer: NON_MEDICAL_DISCLAIMER
   };
 }

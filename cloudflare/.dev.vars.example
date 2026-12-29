@@ -31,7 +31,7 @@ OPENBAND_SEED_DEMO=false
 # OPENBAND_ON_DEMAND_SYNC_TIMEOUT_MS=12000
 # OPENBAND_ON_DEMAND_SYNC_COOLDOWN_MS=120000
 
-# Personal mode lists all 23 tools. Mutations require explicit write access.
+# Personal mode lists all 24 tools. Mutations require explicit write access.
 # OAuth writes also require a separate OPENBAND_OAUTH_PASSCODE.
 OPENBAND_MEMORY_ENABLED=true
 OPENBAND_MEMORY_ROLE=read

@@ -30,4 +30,4 @@ The output includes a secret in plain text. Keep it in a password manager. Do no
 
 Leave neither credential blank. The client secret identifies the connector. On the OpenBand authorization page, verify the hostname and read-only permissions. Enter OPENBAND_READ_TOKEN or your separate OPENBAND_OAUTH_PASSCODE. Never use the phone ingest token. Pasted leading and trailing whitespace is ignored on updated servers. Older deployments may require manually removing it.
 
-This setup targets the default personal read-only deployment. If the configured grant differs, review [memory settings](HEALTH-MEMORY.md) before approving. After consent, refresh the tool list. Expect 23 tools and health_memory.access=read from get_openband_version.
+This setup targets the default personal read-only deployment. If the configured grant differs, review [memory settings](HEALTH-MEMORY.md) before approving. After consent, refresh the tool list. Expect 24 tools and health_memory.access=read from get_openband_version.

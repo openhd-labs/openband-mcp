@@ -32,13 +32,17 @@ test('local demo, offline stdio and HTTP expose the expected features', async t=
       const names=(await client.listTools()).tools.map(x=>x.name);
       assert(names.includes('get_health_context'));
       if (deployment === 'docker') {
-        assert.equal(names.length,23);
+        assert.equal(names.length,24);
         const denied = await client.callTool({name:'health_memory_settings',arguments:{mode:'automatic',confirmed:true}});
         assert.equal(denied.isError,true);
       }
       const call=async name=>(await client.callTool({name,arguments:{}})).structuredContent;
       assert.equal((await call('get_openband_version')).deployment,deployment);
       assert(await call('get_wearable_data_catalog'));
+      const personal=await call('get_personal_baseline');
+      assert.equal(Object.keys(personal.metrics).length,8);
+      assert.deepEqual(personal.metrics,(await call('get_morning_brief')).personal_baseline.metrics);
+      assert.deepEqual(personal.data_sources,deployment==='docker'?['synthetic']:[]);
     } finally {await client.close();}
   }
 });
@@ -114,6 +118,6 @@ test('Muse CLI registers both callback URLs and completes read-only PKCE using c
     const result=await openBandFetch(origin+'/mcp',{method:'POST',
       headers:{Authorization:'Bearer '+token.access_token,'Content-Type':'application/json',Accept:'application/json, text/event-stream'},
       body:JSON.stringify({jsonrpc:'2.0',method:'tools/list',params:{},id:1})});
-    assert.equal((await result.json()).result.tools.length,23);
+    assert.equal((await result.json()).result.tools.length,24);
   }
 });

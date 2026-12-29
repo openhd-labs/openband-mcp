@@ -77,6 +77,7 @@ Commands (Data Queries):
   brief     [--date YYYY-MM-DD] [--days 30] [--all-bridges]
   compare   --event <key> [--days 30] [--date YYYY-MM-DD] [--all-bridges] [--include-sensitive]
   summary   [--date YYYY-MM-DD]
+  personal-baseline [--date YYYY-MM-DD] [--days 30] [--all-bridges]
   baseline  [--date YYYY-MM-DD] [--days 30] [--all-bridges]
   sleep     [--date YYYY-MM-DD] [--days 30] [--all-bridges]
   trend     [--date YYYY-MM-DD | --end-date YYYY-MM-DD | --from YYYY-MM-DD --to YYYY-MM-DD] [--days 7] [--all-bridges]
@@ -1130,7 +1131,7 @@ async function main() {
 
   const supportedCommands = [
     'mcp', 'sync', 'status', 'doctor',
-    'brief', 'compare', 'summary', 'baseline', 'sleep', 'trend', 'hr', 'workouts', 'records', 'catalog', 'export'
+    'brief', 'compare', 'summary', 'personal-baseline', 'baseline', 'sleep', 'trend', 'hr', 'workouts', 'records', 'catalog', 'export'
   ];
   if (!supportedCommands.includes(command)) {
     throw new Error(`Unknown command "${command}". Run "openband --help" for usage.`);
@@ -1228,6 +1229,12 @@ async function runQueryCommand(command, values, format, adapter, { isRemote = fa
   if (command === 'summary') {
     const data = await adapter.getDailySummary({ date });
     console.log(formatOutput('summary', data, format));
+    return;
+  }
+
+  if (command === 'personal-baseline') {
+    const data = await adapter.getPersonalBaseline({date, baseline_days: days ?? 30, include_all_bridges: includeAllBridges});
+    console.log(formatOutput(command, data, format));
     return;
   }
 

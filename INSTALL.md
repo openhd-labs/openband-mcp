@@ -74,6 +74,10 @@ npx --no-install wrangler secret put OPENBAND_READ_TOKEN --config cloudflare/wra
 
 Use distinct high-entropy secrets. Set OPENBAND_PUBLIC_URL for a custom HTTPS domain. Keep durable bindings and migration history intact. Do not replace existing secrets to make a test pass.
 
+### Private phone setup
+
+From a trusted terminal with the CLI installed, run `node desktop/openband.js cloud-config --url https://YOUR-HOST --token-stdin --qr-svg /private/path/openband.svg` with the ingest token supplied through private standard input. Redirect stdout to a private sink because it includes a pairing URI. Display the SVG privately for scanning and remove it when finished. Never put the token in an argument or a chat. For LAN pairing use the local instructions above.
+
 ## 3. Verify the chosen mode
 
 For a deployed server, copy the [remote connection and verification prompt](README.md#connect-to-an-existing-remote-server) into your agent after replacing the hostname.
@@ -83,4 +87,25 @@ Remote clients use Streamable HTTP at `https://YOUR-HOST/mcp`. Check /healthz an
 In the actual client, list tools, call get_openband_version and get_wearable_data_catalog, then check source, dates and sync status. Report missing data as missing. If no bridge exists yet, report installation and pairing separately. Do not start a sensor for a smoke test.
 
 
-For a personal server expect 23 tools (10 wearable, 10 memory, 3 update). Verify health_memory.access is read and check_for_updates returns current or available. A list of 13 means memory is disabled or the credential lacks a grant. Inspect get_openband_version, then review [memory roles](docs/HEALTH-MEMORY.md). After upgrading from v0.1.0 repeat OAuth consent and refresh the client tool list.
+For a personal server expect 24 tools (11 wearable, 10 memory, 3 update). Verify health_memory.access is read and check_for_updates returns current or available. A list of 14 means memory is disabled or the credential lacks a grant. Inspect get_openband_version, then review [memory roles](docs/HEALTH-MEMORY.md). After upgrading from v0.1.0 repeat OAuth consent and refresh the client tool list.
+
+### Remote verification
+
+```text
+Connect to my OpenBand MCP endpoint at https://YOUR-HOST/mcp over Streamable HTTP. Reuse an existing connection. Verify read access only. Do not change data or start measurements.
+
+Let me enter a read-only bearer token in a secure credential field or connector settings. Never request secrets in chat or expose them in messages, commands or logs. If Authorization cannot be forwarded, use OAuth 2.1 (preferred for Meta Muse). Tell me the exact redirect URI and whether Client ID and Client Secret are required before opening browser consent. Never invent callback URLs.
+
+For direct requests use POST JSON-RPC with these headers on every request:
+User-Agent: OpenBand-MCP-Client/1.0
+Content-Type: application/json
+Accept: application/json, text/event-stream
+Avoid the default Python-urllib header on *.workers.dev to prevent Cloudflare Error 1010.
+
+1. Read the server name, server version and negotiated protocol version from initialize, then send notifications/initialized. Reuse a native connector's handshake if available.
+2. Count all tools across tools/list pages. Expect 24 for personal defaults. If only 14 appear, check the memory grant next.
+3. Call get_openband_version via tools/call. Report deployment, automatic_checks, health_memory.mode and access. Distinguish disabled memory from missing grants.
+4. Call get_wearable_data_catalog via tools/call. Summarize actual date coverage per dimension, sync_state and last_successful_sync. Use available_dates and data_sources to distinguish real measurements, demo data and missing records. Note cached or refreshed data where known. Never report missing values as zero or sync times as measurement times.
+
+Give a verdict and a compact table. Mark hidden details as unverified. If blocked, identify the step and next action. A 401 with missing or malformed means Authorization is absent or malformed. A 401 with invalid means an invalid or expired token. Do not guess from status alone. For 403 with Error 1010 check the User-Agent first.
+```

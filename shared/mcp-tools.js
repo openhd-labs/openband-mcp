@@ -20,7 +20,7 @@ import {
   heartRateSamples,
   heartRateTrend,
   morningBrief,
-  recoveryBaseline,
+  recoveryBaseline, personalBaseline,
   resolveDefaultDay,
   sleepSummary,
   wearableCatalog,
@@ -34,13 +34,14 @@ export const OPENBAND_MCP_INSTRUCTIONS =
   'Never present missing samples as zero or make a medical diagnosis. ' +
   'Always report sdk_hrv strictly as "SDK HRV index" (never as ms or RMSSD). ' +
   'Inspect quality_flags[] whenever present (e.g. sdk_awake_included_in_asleep, gap_looks_like_dropout, hr_flatline_suspect, baseline_mixed_day_night, other_bridges_available, device_changed) and explain caveats clearly. ' +
-  'For morning recovery or readiness questions, inspect get_daily_summary, get_sleep_summary, and get_recovery_baseline first; for multi-day reviews, use get_health_trend. ' +
+  'For morning recovery or readiness questions, use get_morning_brief first. For usual patterns use get_personal_baseline. Report observed days and avoid conclusions from sparse history; for multi-day reviews, use get_health_trend. ' +
   'Always warn that L2 experimental_estimate dimensions (blood_pressure, blood_glucose, blood_lipids, respiratory_rate, sleep_apnea, hypoxia, cardiac_load, lorenz_rr, ecg_analysis, body_composition, gsr) are non-medical wearable estimates and must not be used for medical diagnosis.';
 
 export const OPENBAND_TOOL_NAMES = Object.freeze([
   'get_daily_summary',
   'get_morning_brief',
   'get_recovery_baseline',
+  'get_personal_baseline',
   'get_workouts',
   'get_sleep_summary',
   'get_health_trend',
@@ -86,7 +87,12 @@ export function createCacheAdapter({
 
     getMorningBrief: ({ date, baseline_days = 30, include_all_bridges = false } = {}) =>
       run('sleep', date, (activeBridge, day) =>
-        morningBrief(cache, activeBridge, day, baseline_days, { includeAllBridges: include_all_bridges })
+        morningBrief(cache, activeBridge, day, baseline_days, { timezone, includeAllBridges: include_all_bridges })
+      ),
+
+    getPersonalBaseline: ({ date, baseline_days = 30, include_all_bridges = false } = {}) =>
+      run('sleep', date, (activeBridge, day) =>
+        personalBaseline(cache, activeBridge, day, baseline_days, { timezone, includeAllBridges: include_all_bridges })
       ),
 
     getRecoveryBaseline: ({ date, baseline_days = 30, include_all_bridges = false } = {}) =>
@@ -188,7 +194,7 @@ export function registerOpenBandTools(server, adapter, updates = createUpdates()
     'get_morning_brief',
     {
       description:
-        'Get a unified morning readiness & recovery brief combining OpenBand L1 sleep summary, daily intraday summary, personal rolling recovery baseline, and deduplicated quality_flags in a single call. Auto-attaches health_context when Health Memory is enabled (assisted/automatic).',
+        'Get a unified morning readiness & recovery brief combining OpenBand L1 sleep summary, daily intraday summary, personal_baseline (eight daily routines and measurements), recovery baseline, and deduplicated quality_flags in a single call. Auto-attaches health_context when Health Memory is enabled (assisted/automatic).',
       inputSchema: {
         date: dateSchema.describe('Local date YYYY-MM-DD. Defaults to today in the synced or cached time zone.'),
         baseline_days: z.number().int().min(1).max(90).default(30),
@@ -204,7 +210,7 @@ export function registerOpenBandTools(server, adapter, updates = createUpdates()
     'get_recovery_baseline',
     {
       description:
-        'Compare a target day against a personal rolling L1 recovery baseline (sleep duration, resting/average heart rate, SDK HRV, SpO2, body temperature) over the preceding 7-90 days, with day/night sleep-coverage guard and quality_flags. Never mixes experimental estimates.',
+        'Compare a target day against a personal rolling L1 recovery baseline (sleep duration, resting/average heart rate, SDK HRV, SpO2, body temperature) over the preceding 1-90 days, with day/night sleep-coverage guard and quality_flags. Never mixes experimental estimates.',
       inputSchema: {
         date: dateSchema.describe('Target local date YYYY-MM-DD. Defaults to today.'),
         baseline_days: z.number().int().min(1).max(90).default(30),
@@ -214,6 +220,22 @@ export function registerOpenBandTools(server, adapter, updates = createUpdates()
     },
     async ({ date, baseline_days, include_all_bridges }) =>
       reply(await adapter.getRecoveryBaseline({ date, baseline_days, include_all_bridges }))
+  );
+
+  server.registerTool(
+    'get_personal_baseline',
+    {
+      description:
+        'Get usual sleep duration, deep sleep, bedtime, wake time, resting HR, SDK HRV, SpO2 and steps. Uses prior daily medians, per-metric coverage and maturity, independent of memory. Clock changes are in minutes. Do not compare partial steps to full days.',
+      inputSchema: {
+        date: dateSchema.describe('Target local date YYYY-MM-DD. Defaults to today.'),
+        baseline_days: z.number().int().min(1).max(90).default(30),
+        include_all_bridges: z.boolean().default(false).describe('Aggregate across all bridges for the same subject_id.')
+      },
+      annotations: readOnlyAnnotations
+    },
+    async ({ date, baseline_days, include_all_bridges }) =>
+      reply(await adapter.getPersonalBaseline({ date, baseline_days, include_all_bridges }))
   );
 
   server.registerTool(
@@ -368,11 +390,9 @@ export function registerOpenBandPrompts(server) {
               type: 'text',
               text:
                 `Prepare an OpenBand morning recovery briefing ${targetText}.\n\n` +
-                'Recommended tool sequence:\n' +
-                `1. Call get_sleep_summary(${date ? `date="${date}"` : ''}) to inspect net_asleep_minutes vs raw_asleep_minutes, awake_minutes, gaps, physiological_windows, and quality_flags.\n` +
-                `2. Call get_daily_summary(${date ? `date="${date}"` : ''}) to inspect intraday_profile (overnight vs daytime HR, SDK HRV, SpO2, steps, stress) and device battery.\n` +
-                `3. Call get_recovery_baseline(${date ? `date="${date}"` : ''}) to compare sleep, resting HR, SDK HRV, SpO2, and temperature against personal baseline (respecting baseline_sleep_covered_days and baseline_mixed_day_night).\n` +
-                '4. If the requested date is missing data, call get_wearable_data_catalog() to check available_dates before concluding.\n\n' +
+                `Call get_morning_brief(${date ? `date="${date}"` : ''}) once. Inspect sleep, summary, baseline and personal_baseline.\n` +
+                'Report observed days and relevant differences. Respect quality_flags and partial_day. Use permitted health_context as self-reported background, never as proof of cause. Do not request private records to fill gaps.\n' +
+                'If data is missing, use get_wearable_data_catalog to check available_dates.\n\n' +
                 SHARED_PROMPT_GUARDRAILS
             }
           }
