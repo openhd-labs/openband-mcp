@@ -1,4 +1,4 @@
-![OpenBand by OpenHD Labs](assets/openband.svg)
+<img width="2460" height="936" alt="IMG_20261229_165051" src="https://github.com/user-attachments/assets/7af363dc-baf6-4e8f-a1fb-0cf051cda6b6" />
 
 # OpenBand MCP
 
