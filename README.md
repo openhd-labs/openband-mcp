@@ -30,9 +30,10 @@ Install the latest stable release of https://github.com/openhd-labs/openband-mcp
 
 ## 2. Connect your band
 
-**OpenBand Pro S1** appears in Bluetooth as **`Band Pro S1`**. Install the OpenBand companion app on your phone.
+**OpenBand Pro S1** appears in Bluetooth as **`Band Pro S1`**. Install **OpenBand APP** on your phone:
 
-[OpenBand Connect](https://openband.dev/connect) is the planned home for iOS and Android downloads and setup prompts. Until it launches, [contact OpenBand](https://openband.dev/pages/contact) for app access and copy the prompts in steps 1 and 3. GitHub releases do not include mobile installers.
+- **Android**: Download the signed APK ([`openband-android-v0.1.1.apk`](https://github.com/openhd-labs/openband-mcp/releases/download/android-v0.1.1/openband-android-v0.1.1.apk) · [Release & SHA-256](https://github.com/openhd-labs/openband-mcp/releases/tag/android-v0.1.1)). The Android release ships signed binaries only.
+- **iOS**: [Contact OpenBand](https://openband.dev/pages/contact) for app access.
 
 You can also skip phone setup with [direct Bluetooth on a compatible Mac](INSTALL.md#2a-local-installation) or [try the demo](#explore-without-a-device).
 
