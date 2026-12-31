@@ -31,8 +31,8 @@ test('local demo, offline stdio and HTTP expose the expected features', async t=
     try {
       const names=(await client.listTools()).tools.map(x=>x.name);
       assert(names.includes('get_health_context'));
+      assert.equal(names.length,24);
       if (deployment === 'docker') {
-        assert.equal(names.length,24);
         const denied = await client.callTool({name:'health_memory_settings',arguments:{mode:'automatic',confirmed:true}});
         assert.equal(denied.isError,true);
       }

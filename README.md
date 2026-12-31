@@ -23,7 +23,7 @@ Deploy the latest stable release from https://github.com/openhd-labs/openband-mc
 **Local** · Choose this for an agent that runs on the same computer.
 
 ```text
-Install the latest stable release of https://github.com/openhd-labs/openband-mcp locally using INSTALL.md. Reuse existing tools, data and settings. Register local stdio MCP in my agent and guide me through private phone pairing or compatible Mac Bluetooth setup. Keep secrets out of chat and logs.
+Install the latest stable release of https://github.com/openhd-labs/openband-mcp locally using INSTALL.md. Reuse existing tools, data and settings. Register local stdio MCP in my agent and guide me through private phone pairing. Keep secrets out of chat and logs.
 ```
 
 [Installation guide](INSTALL.md) · [Latest release](https://github.com/openhd-labs/openband-mcp/releases/latest)
@@ -34,8 +34,6 @@ Install the latest stable release of https://github.com/openhd-labs/openband-mcp
 
 - **Android**: Download the signed APK ([`openband-android-v0.1.1.apk`](https://github.com/openhd-labs/openband-mcp/releases/download/android-v0.1.1/openband-android-v0.1.1.apk) · [Release & SHA-256](https://github.com/openhd-labs/openband-mcp/releases/tag/android-v0.1.1)). The Android release ships signed binaries only.
 - **iOS**: [Contact OpenBand](https://openband.dev/pages/contact) for app access.
-
-You can also skip phone setup with [direct Bluetooth on a compatible Mac](INSTALL.md#2a-local-installation) or [try the demo](#explore-without-a-device).
 
 1. Allow Bluetooth, select your band in the app and sync once.
 2. For a hosted server, scan the private cloud configuration QR code from step 1 in Cloud Sync. For local use, keep the app open on the same network and complete private pairing with the computer.

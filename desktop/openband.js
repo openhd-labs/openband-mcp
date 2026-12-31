@@ -29,14 +29,6 @@ import {
   renderQrSvg
 } from './cloud-config.js';
 import { formatOutput } from './format.js';
-import {
-  MEASURE_SENSORS,
-  createBandReader,
-  loadBand,
-  measureSensor,
-  registerLiveTool,
-  withPhoneHistory
-} from './bluetooth.js';
 import { openCache } from '../shared/cache.js';
 import { WEARABLE_KINDS, seedDemo, validDay } from '../shared/queries.js';
 import { syncHealthMemory } from './memory-sync.js';
@@ -59,11 +51,11 @@ Commands (Operations):
   update [--check | --target vX.Y.Z --yes | --rollback --yes]
   pair [--qr [--no-qr] [--qr-svg <file>] [--format text|json]]
                                       Pair with local OpenBand phone bridge over LAN (or generate QR for phone)
-  sync                                Sync today’s Bluetooth heart rate or incremental phone data
+  sync                                Sync incremental phone data
   status                              Show current mode, sync state, and data source status
   doctor                              Run mode-aware diagnostics (local SQLite/pairing or remote API)
-  mcp                                 Start local stdio MCP (adds live measurement for Bluetooth)
-  measure <sensor>                    Run short Mac Bluetooth live measurement (${MEASURE_SENSORS.join('|')})
+  mcp                                 Start local stdio MCP
+
   memory <subcommand>                 Manage Health Memory (status|mode|context|profile|log|query)
   memory-sync [--apply]               Preview or run optional two-way non-sensitive memory sync
   remote register-muse --url <url>    Register Meta Muse OAuth (prints a secret to this terminal)
@@ -97,8 +89,8 @@ Health Memory Subcommands:
 
 Global Options:
   --demo                        Use 30-day in-memory synthetic demo data
-  --local                       Force local Bluetooth or LAN mode (ignore remote config)
-  --phone                       Select local phone Bridge instead of Mac Bluetooth
+  --local                       Force local LAN mode (ignore remote config)
+  --phone                       Select the local phone bridge
   --no-sync, --offline          Skip device sync and read local SQLite cache only
   --url <url>                   Remote openband-server URL (overrides OPENBAND_URL)
   --token <token>               Remote read token (overrides OPENBAND_TOKEN)
@@ -424,22 +416,9 @@ async function handleRemoteCommand(subcommand, values, format) {
 
 function createLocalContext({ demo, phone, noSync = false, cooldownMs = resolveSyncCooldownMs() }) {
   const pairing = demo ? null : loadPairing();
-  const band = demo || phone ? null : loadBand(directory);
-  const bridge = band ? 'ble:' + band : demo ? 'demo' : (pairing?.id ?? '');
+  const bridge = demo ? 'demo' : (pairing?.id ?? '');
   const cache = openCache(demo ? null : directory);
   if (demo) seedDemo(cache, new Date());
-
-  if (band) {
-    const reader = createBandReader(directory, band, cache, noSync, cooldownMs);
-    const adapter = createCacheAdapter({
-      cache: withPhoneHistory(cache, bridge, pairing?.id),
-      bridge, refresh: reader.refresh, meta: reader.info
-    });
-    return {
-      mode: 'local', bridge, pairing, cache, cooldownMs, noSync, adapter, reader,
-      refreshOnce: reader.refresh, info: reader.info, close: () => cache.close()
-    };
-  }
 
   let activePairing = pairing;
   let activeBridge = bridge;
@@ -634,7 +613,7 @@ async function runDoctorLocal(ctx, values, format) {
   });
 
   if (ctx.mode !== 'demo') {
-    checks.push(ctx.reader ? { name: 'bluetooth', status: 'ok', detail: 'OpenBand configured' } : {
+    checks.push({
       name: 'pairing',
       status: ctx.pairing ? 'ok' : 'warn',
       detail: ctx.pairing ? `Paired with bridge ${ctx.pairing.id}` : 'Not paired (run "openband pair" or configure remote mode)'
@@ -644,7 +623,7 @@ async function runDoctorLocal(ctx, values, format) {
   const progress = ctx.cache.progress(ctx.bridge);
   const syncState = ctx.mode === 'demo'
     ? 'demo'
-    : (ctx.reader || ctx.pairing ? (progress.synced_at ? 'cached' : 'idle') : 'unpaired');
+    : (ctx.pairing ? (progress.synced_at ? 'cached' : 'idle') : 'unpaired');
 
   checks.push({
     name: 'last_sync',
@@ -952,45 +931,6 @@ async function handleMemoryCommand(positionals, values, format, remoteConfig, ti
   }
 }
 
-async function handleMeasureCommand(positionals, values, format, remoteConfig, noSync) {
-  const [, sensor] = positionals;
-  if (positionals.length !== 2 || !sensor || !MEASURE_SENSORS.includes(sensor)) {
-    throw new Error(
-      `Usage: openband measure <${MEASURE_SENSORS.join('|')}>`
-    );
-  }
-  if (values.demo) {
-    throw new Error('"openband measure" requires a real Mac Bluetooth band and does not support --demo.');
-  }
-  if (noSync) {
-    throw new Error('"openband measure" performs a live Mac Bluetooth reading and cannot run with --offline or --no-sync.');
-  }
-  if (values.phone) {
-    throw new Error('"openband measure" only supports local Mac Bluetooth mode (do not pass --phone).');
-  }
-  if (remoteConfig) {
-    throw new Error(
-      '"openband measure" is only available in local Mac Bluetooth mode. Pass --local (with ~/.openband/band.uuid configured) to measure directly from this Mac.'
-    );
-  }
-
-  const ctx = createLocalContext({ demo: false, phone: false, noSync: false });
-  try {
-    if (!ctx.reader) {
-      throw new Error(
-        `No Mac Bluetooth band configured at ${join(directory, 'band.uuid')}. Configure your OpenBand UUID in band.uuid first (see INSTALL.md).`
-      );
-    }
-    const result = await measureSensor(ctx.reader, sensor);
-    console.log(formatOutput('measure', result, format));
-    if (result.data_status !== 'available') {
-      process.exitCode = 1;
-    }
-  } finally {
-    ctx.close();
-  }
-}
-
 function handleCloudConfigCommand(positionals, values, format) {
   if (values.demo) {
     throw new Error('The --demo flag does not apply to "openband cloud-config".');
@@ -1110,11 +1050,6 @@ async function main() {
     return;
   }
 
-  if (command === 'measure') {
-    await handleMeasureCommand(positionals, values, format, remoteConfig, noSync);
-    return;
-  }
-
   if (positionals.length !== 1) {
     throw new Error(`Unexpected arguments for "${command}". Run "openband --help" for usage.`);
   }
@@ -1174,7 +1109,7 @@ async function main() {
     return;
   }
 
-  // Local Bluetooth, LAN or demo mode
+  // Local LAN or demo mode
   // For doctor, avoid stalling on LAN sync by inspecting local cache directly.
   const ctx = createLocalContext({
     demo: values.demo,
@@ -1185,7 +1120,7 @@ async function main() {
     if (command === 'status' || command === 'sync') {
       const result = command === 'sync'
         ? await ctx.refreshOnce({ force: !noSync })
-        : { state: values.demo ? 'demo' : (ctx.reader || ctx.pairing ? 'idle' : 'unpaired') };
+        : { state: values.demo ? 'demo' : (ctx.pairing ? 'idle' : 'unpaired') };
       console.log(formatOutput('status', { mode: ctx.mode, ...ctx.info(result) }, format));
       if (command === 'sync' && !['synced', 'demo', 'cached'].includes(result.state)) {
         process.exitCode = 1;
@@ -1201,7 +1136,6 @@ async function main() {
     if (command === 'mcp') {
       const memory = values.demo ? null : openHealthMemory(directory);
       const server = createOpenBandMcpServer(ctx.adapter, { name:'openband', updates, memory });
-      if (ctx.reader && !noSync) registerLiveTool(server, ctx.reader);
       await server.connect(new StdioServerTransport());
       // Keep SQLite cache open while stdio MCP transport is active.
       process.once('SIGINT', () => { memory?.close(); ctx.close(); process.exit(0); });

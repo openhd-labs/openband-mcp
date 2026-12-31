@@ -42,17 +42,6 @@ Offer optional daily GitHub checks by setting OPENBAND_UPDATE_CHECK=true in the 
 
 **Phone bridge** — With a compatible OpenBand app in the foreground on the same LAN, run `node "$APP" pair` only if unpaired. Enter the pairing code privately at the prompt. Then run `node "$APP" sync --local`.
 
-**Direct Bluetooth on macOS** — Experimental. Requires Xcode command line tools, Bluetooth permission and a compatible device. Check `xcrun swiftc --version`. The first-generation **OpenBand Pro S1** advertises as **`Band Pro S1`**.
-
-1. Confirm the device and save its verified CoreBluetooth peripheral UUID in `~/.openband/band.uuid`. The name alone cannot identify your band.
-2. Set `OPENBAND_BLE_NAME` to the exact advertised name in both the terminal and your MCP client's environment. For the standard OpenBand Pro S1, run the following in the terminal.
-
-   ```sh
-   export OPENBAND_BLE_NAME="Band Pro S1"
-   ```
-
-3. Disconnect competing Bluetooth clients before connecting. The connection syncs the band clock to your Mac. Use `--phone` to select the phone bridge instead.
-
 ## 2B. Self-hosted Docker
 
 Use a stable checkout and a persistent volume. If server/.env is missing, generate distinct private values for OPENBAND_INGEST_TOKEN and OPENBAND_READ_TOKEN, for example with two separate runs of `openssl rand -hex 32`, and put them in a private copy of server/.env.example (0600). Never log either value. Set OPENBAND_PUBLIC_URL to the external HTTPS origin and OPENBAND_TIMEZONE to the user's IANA zone. Keep the existing Compose project name across deployments.
