@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const DEFAULT_PORT = '8787';
-const DEFAULT_TIMEZONE = 'UTC';
+const DEFAULT_TIMEZONE = 'auto';
 
 const USAGE = `Usage:
   node server/init-env.js [options]
@@ -18,7 +18,7 @@ OPENBAND_READ_TOKEN (read-only) and write them to a 0600 .env file.
 Options:
   -o, --output <path>     Target .env path (default: server/.env)
   --port <port>           Host listen port (default: 8787)
-  --timezone <tz>         Default IANA timezone (default: UTC)
+  --timezone <tz>         Timezone (auto or IANA) (default: auto)
   --rotate                Rotate tokens in an existing .env (preserves non-token settings)
   --force                 Overwrite an existing .env file
   --json                  Print machine-readable JSON summary (without printing raw tokens)
@@ -87,7 +87,7 @@ export function initEnvFile(options = {}) {
     '# Keep false for production real-wearable deployments',
     `OPENBAND_SEED_DEMO=${seedDemo}`,
     '',
-    '# Default IANA timezone when date query parameter is omitted',
+    '# Timezone (auto or IANA) when date query parameter is omitted',
     `OPENBAND_TIMEZONE=${timezone}`,
     '',
     '# Optional: only needed when running the standalone tunnel profile',

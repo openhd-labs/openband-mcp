@@ -2,7 +2,7 @@
 
 Use the latest **stable release** of [openhd-labs/openband-mcp](https://github.com/openhd-labs/openband-mcp/releases/latest). Treat this guide as an installation checklist. Never print secrets, replace a working setup without consent, or claim a device is connected based on demo output.
 
-For an existing Worker use [Update OpenBand](UPDATE.md). Ask once for the exact target and worker. Use the verified external updater for the approved batch. Respect mandatory platform prompts.
+For an existing Worker use [Update OpenBand](UPDATE.md). Ask once for the exact target and worker. Prefer the [OAuth connector path](docs/CONNECTOR.md) for Meta Muse. Use the standalone updater only with privately managed operator credentials. Respect mandatory platform prompts.
 
 ## 1. Check before changing anything
 
@@ -46,7 +46,7 @@ Offer optional daily GitHub checks by setting OPENBAND_UPDATE_CHECK=true in the 
 
 ## 2B. Self-hosted Docker
 
-Use a stable checkout and a persistent volume. If server/.env is missing, generate distinct private values for OPENBAND_INGEST_TOKEN and OPENBAND_READ_TOKEN, for example with two separate runs of `openssl rand -hex 32`, and put them in a private copy of server/.env.example (0600). Never log either value. Set OPENBAND_PUBLIC_URL to the external HTTPS origin and OPENBAND_TIMEZONE to the user's IANA zone. Keep the existing Compose project name across deployments.
+Use a stable checkout and a persistent volume. If server/.env is missing, generate distinct private values for OPENBAND_INGEST_TOKEN and OPENBAND_READ_TOKEN, for example with two separate runs of `openssl rand -hex 32`, and put them in a private copy of server/.env.example (0600). Never log either value. Set OPENBAND_PUBLIC_URL to the external HTTPS origin and keep OPENBAND_TIMEZONE=auto unless a fixed IANA zone is requested. Keep the existing Compose project name across deployments.
 
 ```sh
 cd server
@@ -63,7 +63,7 @@ On free `*.workers.dev` endpoints, HTTP 403 with Cloudflare Error 1010 can occur
 
 For [Meta Muse](docs/META-MUSE.md) use **OAuth 2.1**. The static bearer connector can omit Authorization on workers.dev. Register once with `node desktop/openband.js remote register-muse --url https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev`. Both Client ID and Client Secret are required.
 
-Inspect the target account, existing Worker, Durable Object namespace, migrations, secrets and project configuration before deploying. Never overwrite an unrelated Worker. For new projects, review cloudflare/wrangler.jsonc and choose a unique name and timezone. Check account quotas, pricing and data residency with the user. Free allowances have limits.
+Inspect the target account, existing Worker, Durable Object namespace, migrations, secrets and project configuration before deploying. Never overwrite an unrelated Worker. For new projects, review cloudflare/wrangler.jsonc and choose a unique name and retain the automatic timezone default. Check account quotas, pricing and data residency with the user. Free allowances have limits.
 
 Install dev dependencies with `npm ci` only if the locked Wrangler is missing. Use `npx --no-install wrangler whoami` and log in only if needed. Run `npm run cf:dry-run` first. After approval run `npm run cf:deploy`. For a new service provision each missing secret privately:
 
@@ -109,3 +109,10 @@ Avoid the default Python-urllib header on *.workers.dev to prevent Cloudflare Er
 
 Give a verdict and a compact table. Mark hidden details as unverified. If blocked, identify the step and next action. A 401 with missing or malformed means Authorization is absent or malformed. A 401 with invalid means an invalid or expired token. Do not guess from status alone. For 403 with Error 1010 check the User-Agent first.
 ```
+
+
+## Local dates and travel
+
+New installations follow the latest phone timezone on sync. OPENBAND_TIMEZONE=auto uses the synced zone, latest recorded zone, then UTC. An explicit account timezone wins over a deployment setting. A fixed IANA value such as Europe/Paris or UTC stays fixed. Existing deployments retain their configuration, including legacy UTC defaults. Switch to auto only if the owner chooses it. The change takes effect on restart or redeployment. Subsequent phone zone changes take effect on sync without restarting. Local stdio honors the same environment variable.
+
+Check timezone and timezone_source (fixed, sync, record or fallback) in get_wearable_data_catalog. Existing sleep dates, sample timestamps and memory event zones remain intact. A timezone_changed baseline flag means travel may affect the clock comparison.

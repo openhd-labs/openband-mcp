@@ -14,8 +14,8 @@ OPENBAND_READ_TOKEN=replace-with-different-random-read-only-token
 # Optional: HMAC signing secret for OAuth 2.1 access/refresh tokens (derived from OPENBAND_READ_TOKEN if omitted)
 # OPENBAND_OAUTH_SECRET=replace-with-random-oauth-secret
 
-# Optional: default IANA timezone when date query parameter is omitted
-OPENBAND_TIMEZONE=UTC
+# Optional: default timezone (auto follows the phone, or specify a fixed IANA zone)
+OPENBAND_TIMEZONE=auto
 
 # Optional: set to "true" to seed 30 days of synthetic demo data on an empty Durable Object database
 OPENBAND_SEED_DEMO=false

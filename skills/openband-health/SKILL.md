@@ -20,4 +20,6 @@ Use update_health_profile for ongoing facts, log_health_event for a specific day
 
 If a result includes openband_update, offer its details link once at the end of the conversation. Use get_update_instructions. Wait for explicit approval of the target version. Hosted changes belong to an external operator. Never ask for a deployment token in chat.
 
-For Worker upgrades follow UPDATE.md from the official repository. Review the exact worker, target, verified assets, migration and rollback plan. Once approved, use one external updater job including verification and compatible rollback. Do not re-ask for unchanged steps. Honor platform approvals. Stop for changed scope or a manual review result. Never send deployment credentials to MCP.
+For Worker upgrades follow UPDATE.md from the official repository. Review the exact worker, target, verified assets, migration and rollback plan. For Meta Muse prefer the Cloudflare OAuth Code Mode path in docs/CONNECTOR.md. Plan once, transfer verified gzip inline when possible and verify with the existing OpenBand OAuth connection. Use temporary KV only with explicit approval. Do not extract either credential. Use the standalone updater for operators with private credentials. Do not re-ask for unchanged steps. Honor platform approvals. Stop for changed scope or a manual review result. Never send deployment credentials to MCP.
+
+Use timezone and timezone_source from the active account for relative dates. Keep historical record zones. Note timezone_changed when comparing sleep across travel.

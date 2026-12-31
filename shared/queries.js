@@ -1,3 +1,4 @@
+import {zoneInfo} from './timezone.js';
 import {
   AUTHORIZATION_REQUIRED_KINDS,
   DEFAULT_SUBJECT_ID,
@@ -96,14 +97,7 @@ function makeQualityFlag(code, severity, message, detail = undefined) {
 }
 
 function resolveTimezone(cache, bridge, fallback = null) {
-  if (validTimezone(fallback)) return fallback;
-  const status = cache.syncStatus ? cache.syncStatus(bridge) : null;
-  if (validTimezone(status?.timezone)) return status.timezone;
-  const cap = cache.latest ? cache.latest(bridge, 'device_capabilities') : null;
-  if (validTimezone(cap?.timezone)) return cap.timezone;
-  const any = cache.latestAny ? cache.latestAny(bridge) : null;
-  if (validTimezone(any?.timezone)) return any.timezone;
-  return 'UTC';
+  return zoneInfo(cache, bridge, fallback).timezone;
 }
 
 function getLocalParts(ms, timezone) {
@@ -617,16 +611,7 @@ export function wearableStatus(kind, records, supported) {
 }
 
 export function resolveDefaultDay(cache, bridge, preferredKind = null, fallbackTimezone = null) {
-  const status = cache.syncStatus ? cache.syncStatus(bridge) : null;
-  const preferred = preferredKind ? cache.latest(bridge, preferredKind) : null;
-  const capability = cache.latest(bridge, 'device_capabilities');
-  const anyLatest = cache.latestAny ? cache.latestAny(bridge) : null;
-  const tz = fallbackTimezone ??
-    status?.timezone ??
-    preferred?.timezone ??
-    capability?.timezone ??
-    anyLatest?.timezone;
-  return dayAt(new Date(), tz);
+  return dayAt(new Date(), resolveTimezone(cache, bridge, fallbackTimezone));
 }
 
 export function seedDemo(cache, now = new Date(), options = {}) {
@@ -1159,6 +1144,29 @@ export function heartRateTrend(cache, bridge, end, days = 7) {
   };
 }
 
+// A local-time filter on an earlier day uses the zone recorded with each sample.
+function timeFilter(day, start, end, zone, window) {
+  const windows = new Map([[zone, window]]);
+  return (record, ms) => {
+    const tz = record.timezone || zone;
+    if (!windows.has(tz)) windows.set(tz, resolveTimeWindow(day,start,end,tz));
+    const selected = windows.get(tz);
+    if (!selected || !Number.isFinite(ms) || ms < selected.startMs || ms > selected.endMs) return false;
+    window.matched ??= new Map();
+    window.matched.set(tz,{startMs:selected.startMs,endMs:selected.endMs});
+    return true;
+  };
+}
+
+function displayWindow(window) {
+  const selected = window.matched ? [...window.matched.values()] : [window];
+  return {
+    start_time:new Date(Math.min(...selected.map(w=>w.startMs))).toISOString(),
+    end_time:new Date(Math.max(...selected.map(w=>w.endMs))).toISOString(),
+    ...(selected.length>1 && {record_timezones:[...window.matched.keys()]})
+  };
+}
+
 export function heartRateSamples(cache, bridge, day, options = {}) {
   const startTime = options.startTime ?? options.start_time ?? null;
   const endTime = options.endTime ?? options.end_time ?? null;
@@ -1169,10 +1177,11 @@ export function heartRateSamples(cache, bridge, day, options = {}) {
 
   let records;
   if (window) {
+    const matches = timeFilter(day,startTime,endTime,tz,window);
     records = cache.range(bridge, 'heart_rate', window.fetchStartDay, window.fetchEndDay)
       .filter(r => {
         const ms = Date.parse(r.time);
-        return Number.isFinite(ms) && ms >= window.startMs && ms <= window.endMs;
+        return matches(r, ms);
       })
       .sort((left, right) => Date.parse(left.time) - Date.parse(right.time));
   } else {
@@ -1193,10 +1202,7 @@ export function heartRateSamples(cache, bridge, day, options = {}) {
   };
 
   if (window) {
-    result.time_window = {
-      start_time: window.startIso,
-      end_time: window.endIso
-    };
+    result.time_window = displayWindow(window);
   }
 
   if (summaryOnly) {
@@ -1327,10 +1333,11 @@ export function wearableRecords(cache, bridge, kind, day, options = {}) {
 
   let rawSamples;
   if (window) {
+    const matches = timeFilter(day,startTime,endTime,tz,window);
     rawSamples = cache.range(bridge, kind, window.fetchStartDay, window.fetchEndDay)
       .filter(r => {
         const ms = recordTimestampMs(r);
-        return Number.isFinite(ms) && ms >= window.startMs && ms <= window.endMs;
+        return matches(r, ms);
       });
   } else {
     rawSamples = cache.range(bridge, kind, day, day);
@@ -1369,10 +1376,7 @@ export function wearableRecords(cache, bridge, kind, day, options = {}) {
     non_medical_disclaimer: NON_MEDICAL_DISCLAIMER
   };
   if (window) {
-    result.time_window = {
-      start_time: window.startIso,
-      end_time: window.endIso
-    };
+    result.time_window = displayWindow(window);
   }
   if (summaryOnly) {
     result.summary_only = true;
@@ -1761,7 +1765,7 @@ export function personalBaseline(cache, bridge, day, days = 30, options = {},
   const flags = [];
   const metrics = {};
   const positive = n => Number.isFinite(n) && n > 0;
-  const today = dayAt(new Date(), resolveTimezone(cache, bridge, options.timezone ?? read('activity')[0]?.timezone));
+  const today = dayAt(new Date(), resolveTimezone(cache, bridge, options.timezone));
   const sleepField = key => new Map([...nights].map(([d, row]) => [d, row[key]]));
 
   function add(name, unit, daily, { stratify = false, clock = false, partial = false } = {}) {
@@ -1818,6 +1822,8 @@ export function personalBaseline(cache, bridge, day, days = 30, options = {},
   const records = ['sleep','heart_rate','hrv','spo2','activity'].flatMap(read);
   if (new Set(records.map(r => r.device).filter(Boolean)).size > 1)
     flags.push(makeQualityFlag('device_changed','info','Multiple devices contributed to this window.'));
+  if (new Set(records.map(r=>r.timezone).filter(validTimezone)).size > 1)
+    flags.push(makeQualityFlag('timezone_changed','info','Records span multiple time zones. Clock comparisons use recorded local times.'));
   const fields = Object.values(metrics);
   return {
     day, baseline_window: {start:offsetDay(day,-days), end:offsetDay(day,-1), requested_days:days},

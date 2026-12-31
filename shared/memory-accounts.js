@@ -1,3 +1,4 @@
+import {zoneInfo} from './timezone.js';
 import { z } from 'zod';
 import { timezoneSchema } from './schema.js';
 
@@ -48,7 +49,8 @@ export function createMemoryAccountsCore(input, {
   function getOrOpenStore(user) {
     const { subject, timezone = defaultTimezone } = user;
     if (!stores.has(subject)) {
-      const store = openStore({ subject, timezone });
+      const store = openStore({ subject, timezone: timezone ?? (() =>
+        zoneInfo(stores.get(subject)?.cache, null).timezone) });
       stores.set(subject, { ...store, timezone });
     }
     return stores.get(subject);

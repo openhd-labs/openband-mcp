@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {fixedZone, zoneInfo} from '../shared/timezone.js';
 import { createMemoryAccounts } from './memory.js';
 import http from 'node:http';
 import { createHash, timingSafeEqual } from 'node:crypto';
@@ -144,7 +145,7 @@ export function createOpenBandServer(config = {}) {
   const shouldSeedDemo = config.seedDemo !== undefined
     ? Boolean(config.seedDemo)
     : process.env.OPENBAND_SEED_DEMO === 'true';
-  const defaultTimezone = config.defaultTimezone ?? process.env.OPENBAND_TIMEZONE ?? null;
+  const defaultTimezone = fixedZone(config.defaultTimezone ?? process.env.OPENBAND_TIMEZONE);
   const scopedAccounts = createMemoryAccounts(config.memoryAccounts ?? process.env.OPENBAND_MEMORY_ACCOUNTS ?? [], {
     dataDir, defaultTimezone, equal: timingSafeTokenEqual,
     reserved: [readToken, ingestToken, config.oauthPasscode ?? process.env.OPENBAND_OAUTH_PASSCODE,
@@ -158,7 +159,7 @@ export function createOpenBandServer(config = {}) {
     openPersonal: () => ({
       cache, timezone: defaultTimezone,
       memory: openHealthMemoryFromDb(cache.db, {
-        timezone: defaultTimezone, location: 'server', tablePrefix: 'personal_', ownsDb: false
+        timezone: () => zoneInfo(cache, null, defaultTimezone).timezone, location: 'server', tablePrefix: 'personal_', ownsDb: false
       })
     }),
     subject: config.oauthMemorySubject ?? process.env.OPENBAND_OAUTH_MEMORY_SUBJECT ?? '',
@@ -787,7 +788,7 @@ export function createOpenBandServer(config = {}) {
           const summaryOnly = parseBoolParam(url.searchParams.get('summary_only'), false);
           const day = requestedDate ?? resolveDefaultDay(cache, requestedBridge, 'heart_rate', defaultTimezone);
           sendJson(res, 200, {
-            ...heartRateSamples(cache, requestedBridge, day, { startTime, endTime, summaryOnly }),
+            ...heartRateSamples(cache, requestedBridge, day, { timezone: defaultTimezone, startTime, endTime, summaryOnly }),
             ...buildMeta(requestedBridge, onDemand)
           });
           return;
@@ -849,7 +850,7 @@ export function createOpenBandServer(config = {}) {
         const summaryOnly = parseBoolParam(url.searchParams.get('summary_only'), false);
         const day = requestedDate ?? resolveDefaultDay(cache, requestedBridge, kind, defaultTimezone);
         sendJson(res, 200, {
-          ...wearableRecords(cache, requestedBridge, kind, day, { offset, limit, startTime, endTime, summaryOnly }),
+          ...wearableRecords(cache, requestedBridge, kind, day, { offset, limit, timezone: defaultTimezone, startTime, endTime, summaryOnly }),
           ...buildMeta(requestedBridge, onDemand)
         });
         return;

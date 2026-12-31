@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {fixedZone, zoneInfo} from '../shared/timezone.js';
 import { VERSION } from '../shared/updates.js';
 import { desktopUpdates, manage } from './manage.js';
 import { existsSync, readFileSync, mkdirSync, statSync, writeFileSync, renameSync } from 'node:fs';
@@ -503,6 +504,7 @@ function createLocalContext({ demo, phone, noSync = false, cooldownMs = resolveS
 
   const adapter = createCacheAdapter({
     cache,
+    timezone: fixedZone(process.env.OPENBAND_TIMEZONE),
     resolveBridge: () => {
       reloadPairing();
       return activeBridge;
@@ -836,8 +838,10 @@ async function handleMemoryCommand(positionals, values, format, remoteConfig, ti
     }
   }
 
-  // Local mode: operate directly on openHealthMemory(directory)
-  const memory = openHealthMemory(directory);
+  const localCache = openCache(directory);
+  const memory = openHealthMemory(directory, {
+    timezone: () => zoneInfo(localCache,loadPairing()?.id,fixedZone(process.env.OPENBAND_TIMEZONE)).timezone
+  });
   try {
     if (subcommand === 'status') {
       const data = memory.statusInfo();
@@ -928,6 +932,7 @@ async function handleMemoryCommand(positionals, values, format, remoteConfig, ti
     }
   } finally {
     memory.close();
+    localCache.close();
   }
 }
 
@@ -1134,7 +1139,9 @@ async function main() {
     }
 
     if (command === 'mcp') {
-      const memory = values.demo ? null : openHealthMemory(directory);
+      const memory = values.demo ? null : openHealthMemory(directory, {
+        timezone: () => zoneInfo(ctx.cache, ctx.bridge, fixedZone(process.env.OPENBAND_TIMEZONE)).timezone
+      });
       const server = createOpenBandMcpServer(ctx.adapter, { name:'openband', updates, memory });
       await server.connect(new StdioServerTransport());
       // Keep SQLite cache open while stdio MCP transport is active.

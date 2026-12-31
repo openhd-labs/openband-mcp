@@ -28,11 +28,21 @@ export async function releasePlan(release,current,fetcher=fetch) {
     artifacts[kind]=asset(name);
     if(data.sha256[name]!==artifacts[kind].sha256) throw Error('Inconsistent release');
   }
+  if(data.upgrade_methods?.includes('cloudflare_connector')){
+    for(const [key,name] of Object.entries({connector:'openband-connector.js',generator:'openband-connector.mjs',gzip:'openband-worker-'+tag+'.js.gz'})){
+      artifacts[key]=asset(name);
+      if(data.sha256[name]!==artifacts[key].sha256) throw Error('Inconsistent connector assets');
+    }
+  }
   const compatible=data.compatibility;
   const eligible=compatible?.from?.includes(current) && compatible.storage_schema===1
     && compatible.rollback_supported===true && data.migrations?.length===0
     && compatible.oauth_reauthorization_required===false && compatible.phone_reconfiguration_required===false;
   return {status:eligible?'ready':'manual_review',target:tag,artifacts,
+    upgrade_methods:artifacts.connector ? ['cloudflare_connector','standalone_updater'] : ['standalone_updater'],
+    ...(artifacts.connector && {connector:{provider_auth:'cloudflare_oauth',verification_auth:'openband_oauth',
+      requires_exported_token:false,preferred_transport:'inline_gzip',max_kv_chunks:3,
+      steps:['snapshot_openband','plan','confirm_target_once','apply','verify_openband','rollback_if_needed']}}),
     preserve:data.preserve,migrations:data.migrations,compatibility:compatible,
     verification:checks,rollback:'Restore previous deployment version and verify. Storage is not reverted.'};
 }

@@ -94,7 +94,7 @@ export function openHealthMemoryFromDb(db, {
   `);
   const mode = () => db.prepare(`SELECT mode FROM ${preferencesTable}`).get().mode;
   const today = () => dayAt(new Date(), zone());
-  const zone = () => timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zone = () => (typeof timezone === 'function' ? timezone() : timezone) ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   function transaction(fn, preview = false) {
     return db.transaction(fn, { preview });
   }

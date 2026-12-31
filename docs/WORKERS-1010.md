@@ -36,6 +36,6 @@ Run [check-mcp.py](../scripts/check-mcp.py) using Python 3.9+ from the actual cl
 python3 scripts/check-mcp.py
 ```
 
-The script checks v0.1.5 by default. Set OPENBAND_EXPECT_VERSION to the installed version for other releases. Expect PASS, workers_dev=true, deployment=cloudflare, version=0.1.5 and tools=24 on the default v0.1.5 deployment. It sends initialize, notifications/initialized, tools/list and get_openband_version. It never requests wearable or memory records. Share only the summary. A script run verifies that environment's HTTP path. Verify a separate native connector in its own UI.
+The script checks v0.1.6 by default. Set OPENBAND_EXPECT_VERSION to the installed version for other releases. Expect PASS, workers_dev=true, deployment=cloudflare, version=0.1.6 and tools=24 on the default v0.1.6 deployment. It sends initialize, notifications/initialized, tools/list and get_openband_version. It never requests wearable or memory records. Share only the summary. A script run verifies that environment's HTTP path. Verify a separate native connector in its own UI.
 
 Only if an unmodifiable third-party client consistently returns 1010, consider a Worker custom domain in a zone you control. Scope any [BIC exception](https://developers.cloudflare.com/waf/tools/browser-integrity-check/) to the affected hostname and paths. Keep authentication and other protections enabled.

@@ -1,3 +1,4 @@
+import {zoneInfo} from './timezone.js';
 import { VERSION, UPDATE_TOOLS, createUpdates } from './updates.js';
 import {
   MEMORY_EVENT_KEYS,
@@ -74,11 +75,11 @@ export function createCacheAdapter({
       cache,
       activeBridge,
       preferredKind,
-      syncResult?.timezone ?? timezone ?? null
+      timezone ?? syncResult?.timezone ?? null
     );
     const result = queryFn(activeBridge, day, syncResult);
     const extra = meta ? meta(syncResult, activeBridge) : {};
-    return { ...result, ...extra };
+    return { ...result, ...extra, ...zoneInfo(cache, activeBridge, timezone ?? syncResult?.timezone) };
   }
 
   return {
@@ -124,7 +125,7 @@ export function createCacheAdapter({
     getHeartRateSamples: ({ date, start_time, end_time, summary_only = false } = {}) =>
       run('heart_rate', date, (activeBridge, day) =>
         heartRateSamples(cache, activeBridge, day, {
-          startTime: start_time,
+          timezone, startTime: start_time,
           endTime: end_time,
           summaryOnly: summary_only
         })
@@ -138,7 +139,7 @@ export function createCacheAdapter({
         wearableRecords(cache, activeBridge, kind, day, {
           offset,
           limit,
-          startTime: start_time,
+          timezone, startTime: start_time,
           endTime: end_time,
           summaryOnly: summary_only
         })

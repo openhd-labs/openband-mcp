@@ -30,7 +30,7 @@
     }
   },
   "vars": {
-    "OPENBAND_TIMEZONE": "UTC",
+    "OPENBAND_TIMEZONE": "auto",
     "OPENBAND_SEED_DEMO": "false"
   }
 }

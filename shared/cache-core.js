@@ -299,7 +299,7 @@ export function openCacheFromDb(db, options = {}) {
           active_bridge: bridge,
           cursor: current.cursor,
           synced_at: current.synced_at,
-          timezone: current.timezone,
+          timezone: current.subject_id === subjectId ? current.timezone : null,
           has_real_data: bridge !== 'demo' && (allBridges.find(b => b.bridge === bridge)?.record_count ?? 0) > 0,
           bridges: allBridges
         };

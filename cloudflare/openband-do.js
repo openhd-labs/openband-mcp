@@ -1,3 +1,4 @@
+import {fixedZone, zoneInfo} from '../shared/timezone.js';
 import { DurableObject } from 'cloudflare:workers';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { wrapDurableObjectSql } from '../shared/sqlite-adapter.js';
@@ -78,7 +79,7 @@ export class OpenBandDurableObject extends DurableObject {
     this.updateChecks = env.OPENBAND_UPDATE_CHECK === 'true';
     this.ingestToken = String(env.OPENBAND_INGEST_TOKEN ?? '');
     this.readToken = String(env.OPENBAND_READ_TOKEN ?? '');
-    this.defaultTimezone = env.OPENBAND_TIMEZONE ? String(env.OPENBAND_TIMEZONE) : null;
+    this.defaultTimezone = fixedZone(env.OPENBAND_TIMEZONE);
     this.onDemandTimeoutMs = clampInt(
       env.OPENBAND_ON_DEMAND_SYNC_TIMEOUT_MS ?? env.OPENBAND_ON_DEMAND_TIMEOUT_MS,
       DEFAULT_ON_DEMAND_TIMEOUT_MS,
@@ -156,7 +157,7 @@ export class OpenBandDurableObject extends DurableObject {
           openPersonal: () => ({
             cache: this.cache, timezone: this.defaultTimezone,
             memory: openHealthMemoryFromDb(this.db, {
-              timezone: this.defaultTimezone, location: 'server', tablePrefix: 'personal_', ownsDb: false
+              timezone: () => zoneInfo(this.cache, null, this.defaultTimezone).timezone, location: 'server', tablePrefix: 'personal_', ownsDb: false
             })
           }),
           subject: String(env.OPENBAND_OAUTH_MEMORY_SUBJECT ?? ''),
@@ -1185,7 +1186,7 @@ export class OpenBandDurableObject extends DurableObject {
           const summaryOnly = parseBoolParam(url.searchParams.get('summary_only'), false);
           const day = requestedDate ?? resolveDefaultDay(this.cache, requestedBridge, 'heart_rate', this.defaultTimezone);
           return jsonResponse(200, {
-            ...heartRateSamples(this.cache, requestedBridge, day, { startTime, endTime, summaryOnly }),
+            ...heartRateSamples(this.cache, requestedBridge, day, { timezone: this.defaultTimezone, startTime, endTime, summaryOnly }),
             ...this.buildMeta(requestedBridge, onDemand)
           });
         }
@@ -1245,7 +1246,7 @@ export class OpenBandDurableObject extends DurableObject {
           ...wearableRecords(this.cache, requestedBridge, kind, day, {
             offset,
             limit,
-            startTime,
+            timezone: this.defaultTimezone, startTime,
             endTime,
             summaryOnly
           }),

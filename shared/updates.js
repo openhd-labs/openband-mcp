@@ -1,6 +1,6 @@
 import { releasePlan } from './release-plan.js';
 // Release discovery is read-only. No commands or release notes are executed here.
-export const VERSION = '0.1.5';
+export const VERSION = '0.1.6';
 export const USER_AGENT = 'OpenBand/' + VERSION;
 export const REPOSITORY = 'openhd-labs/openband-mcp';
 export const API = 'https://api.github.com/repos/' + REPOSITORY + '/releases/latest';
@@ -88,9 +88,10 @@ export function createUpdates({ deployment='local', automatic=false, offline=fal
     const action = {
       local:'After confirmation run openband update --target vX.Y.Z --yes from a managed installation. Restart your MCP client. For source installs follow INSTALL.md.',
       docker:'Ask the operator to back up the data volume, stage the stable release and run docker compose up -d --build openband-server from server/ outside MCP.',
-      cloudflare:'Use the external verified Updater after one approval of the exact Worker and tag. See UPDATE.md. Never give this service deployment credentials.'
+      cloudflare:'Prefer Cloudflare OAuth Code Mode and verify with the existing OpenBand OAuth connection. Review UPDATE.md and approve the exact Worker and tag once. Do not request exported tokens. Use the standalone updater only with private operator credentials.'
     }[deployment];
     const base={...info,action,requires_confirmation:true,releases:RELEASES};
+    if(deployment==='cloudflare') base.guide='https://github.com/'+REPOSITORY+'/blob/main/UPDATE.md';
     if(offline) return {...base,status:'disabled'};
     try {
       const release=await latest(fetcher);
