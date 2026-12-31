@@ -1,38 +1,51 @@
-# Worker upgrades with existing OAuth connectors
+# Upgrade a Worker through OAuth
 
-Use this path for a standard single-version workers.dev deployment. The Cloudflare API connector deploys the code. The existing OpenBand MCP connector verifies the service. Each keeps its own OAuth grant. Neither token belongs in a script or prompt. OpenBand MCP never receives Cloudflare write permission.
+For a standard single-version workers.dev deployment, use the Cloudflare OAuth Code Mode connector to deploy and the existing OpenBand OAuth connector to verify. Keep both grants in their connectors. Never give Cloudflare credentials to OpenBand or export a token.
 
-## Read-only preflight
+## 1. Plan offline
 
-1. Confirm the script, account and exact HTTPS MCP endpoint with the operator. Through OpenBand OAuth call initialize, tools/list, get_openband_version and get_wearable_data_catalog. Keep the version, tool names, memory access, update policy and date coverage for comparison. Do not copy health records into the deployment job. If either connector is missing, connect it first. An MCP-only grant cannot deploy.
-2. Read the target stable release from openhd-labs/openband-mcp. Verify the manifest and every asset used against the corresponding GitHub release API SHA-256 digest **before running code**. Require an eligible source version, matching target, no migrations and rollback support. Skip a current install. For v0.1.1–v0.1.5 follow this guide even if the old update tool only describes a standalone script.
-3. Use a Cloudflare OAuth connection that supports Code Mode, authenticated Cloudflare API fetch, multipart uploads, SHA-256 and gzip decompression. Select the authorized account in the connector. Pass the verified openband-connector.js expression as the execute tool's code after editing only the first configuration object at the end. Set worker, endpoint and action=plan. Keep the pinned second object unchanged. The plan returns the previous version ID, binding names and capabilities. Stop for another endpoint, unsupported features, unknown bindings, pending deployments or split traffic.
-4. Present the Worker, exact version, transfer method, number of writes, impact, and compatible rollback to the operator once. Pause other deployments and back up data and configuration. Honor required connector confirmations. Never use a deployment token in chat.
-
-## Transfer and apply
-
-[Cloudflare Code Mode](https://github.com/cloudflare/mcp/blob/main/src/tools/execute.ts) restricts outbound requests to the Cloudflare API. Use inline gzip by default. Use direct only on an alternative runtime that permits downloading the public release without sending credentials outside Cloudflare and passes the direct plan probe.
-
-For inline, set action=apply, from to the installed version without v, previous to the plan ID, target to the approved tag and inline to the Base64 of the verified .js.gz bytes. Transfer file bytes programmatically. Never transcribe code or large strings through conversation. A single execute call performs the upload, checks inherited bindings and promotes the new version. If the client cannot transfer this argument, use the offline generator or stop.
-
-### Optional offline generator
-
-The generator uses Node 22.19+ with no token, dependencies or network. Prepare a private job.json with the following public parameters. For a plan set action to plan. For apply replace the example ID with the actual previous version ID.
+1. Identify the account, Worker name and exact MCP endpoint. Pause concurrent deployments and back up data and configuration. Through OpenBand OAuth record the server version, tool names, memory access, update policy, timezone and source where available, and historical date coverage per dimension. Use initialize, tools/list, get_openband_version and get_wearable_data_catalog. Never copy records into a deployment job.
+2. Use the [official release](https://github.com/openhd-labs/openband-mcp/releases/tag/v0.1.7). Verify release-manifest.json, openband-connector.mjs and openband-worker-v0.1.7.js.gz against their GitHub release API SHA-256 digests before running code. Check the manifest hashes, tag, supported source (0.1.1 through 0.1.6), no migrations and rollback eligibility. Stop for a mismatch. Skip a current installation. Older installed instructions may predate offline planning.
+3. On a machine with Node 22 or later create job.json using the real script, endpoint and installed version. The agent needs a way to transfer generated files directly into the connector's code argument. Do not transcribe Base64 in chat.
 
 ```json
-{"action":"apply","worker":"example","endpoint":"https://example.example.workers.dev/mcp","from":"0.1.5","target":"v0.1.6","previous":"PREVIOUS_VERSION_ID","transport":"inline"}
+{"worker":"test","endpoint":"https://test.example.workers.dev/mcp","action":"upgrade","platform":"muse","from":"0.1.6","target":"v0.1.7"}
 ```
 
 ```sh
-node openband-connector.mjs job.json new-directory openband-worker-v0.1.6.js.gz 240000
+node openband-connector.mjs job.json jobs openband-worker-v0.1.7.js.gz
 ```
 
-The last argument is a conservative byte budget for the code string, leaving room for connector framing. Use a fresh directory. Send execute.js as code via the Cloudflare connector. Do not run it as a shell script.
+This prints the plan and creates a fresh directory without network requests. Muse, Claude, Codex and unknown clients use a conservative 100000-byte budget for JSON containing code. The connector cannot discover the host input ceiling from inside a call. If the client has a **confirmed** larger budget, append it in bytes before approval. Allow for platform framing.
 
-If inline exceeds the limit, **only with explicit approval** use transport=kv and namespace set to an existing dedicated temporary KV namespace ID in the selected account. Never use a production data namespace. Regenerate for the actual byte budget. Send each stage-N.js once via execute, followed by execute.js. Only compressed public code goes to random keys that expire in 15 minutes. The final call carries the tail. Wait for KV propagation if necessary. Stop on a digest mismatch, unsupported environment or more than three staging calls. Do not provision extra resources or repeat writes silently.
+| Budget | Normal Cloudflare execute calls | Provider writes with automatic KV |
+| --- | ---: | ---: |
+| 100000 | 3 | 6 |
+| 120000 | 2 | 5 |
+| 240000 | 1 | 2 |
 
-## Verify through OpenBand OAuth
+Use the generator's actual counts. These figures exclude the user's decision, OpenBand reads, retries, recovery and mandatory platform prompts. A separate Cloudflare plan call is optional for diagnostics only (action=plan). To pin its returned version ID supply previous in the upgrade job. Without it, the first call captures the active ID. The installed semantic version is checked separately via OpenBand OAuth.
 
-A result of verify_with_openband_oauth means deployment was submitted. Check /healthz, refresh the same OpenBand connection, and repeat the preflight MCP reads after propagation. Verify the target version, original permissions, update preference, all previous tools and retained date coverage. Versions 0.1.1 and 0.1.2 gain get_personal_baseline. Default deployments expose 24 tools. Check effective timezone and source. No new consent should be needed for unchanged grants.
+## 2. Approve once and run
 
-If checks fail persistently, confirm that the new version is still active. Within the approved recovery scope, set action=rollback and use previous and next from the deployment result for the same endpoint. Run that expression once and verify the original service via OpenBand OAuth. Rollback requires adjacent matching deployments and consistent bindings. Storage is not restored. For ambiguous failures inspect the deployment history first. Do not blindly replay a write or change a concurrent deployment.
+Present the account, endpoint, installed and target versions, transfer method, calls, provider writes, configuration preservation, cleanup and compatible rollback together. Obtain one decision covering all of these. Respect every required platform prompt. Stop if scope changes. Recheck the OpenBand source version immediately before executing.
+
+Pass files as code to Cloudflare execute. The first call checks endpoint, active deployment, runtime, bindings, manual redirects, gzip, multipart and SHA-256 before writing. Redirects are rejected. Keep the same account throughout.
+
+- **Inline**. Submit jobs/execute.js once.
+- **KV**. Submit jobs/stage-0.js once. This creates a randomly named temporary namespace and writes the first fragment with a 900-second TTL. Alternatively set namespace in job.json to an approved dedicated 32-hex namespace ID before generating. Existing namespaces are never deleted.
+- Save the successful staged result object (part 0, prefix, namespace, previous and status) as receipt.json locally. Bind it without network access.
+
+```sh
+node openband-connector.mjs bind jobs receipt.json
+```
+
+Submit jobs/ready/stage-1.js if generated, require staged for part 1, then submit jobs/ready/execute.js. Never send unbound templates. The final call checks compressed and raw digests, stages the Worker, compares bindings and deployment state, activates it and attempts to delete only the matching temporary namespace. Keep the previous and next IDs.
+
+## 3. Verify through OpenBand OAuth
+
+For verify_with_openband_oauth, check /healthz, reconnect, initialize and compare tools/list (24 by default, 14 with memory disabled), get_openband_version (target, deployment, memory permissions and update policy) and get_wearable_data_catalog (timezone, source and historical coverage). Allow expected new tools and legitimate phone zone changes. Empty history is not a measurement. Verify phone writes separately. Report actual prompts and elapsed time separately from calls.
+
+- For retry_with_kv regenerate offline with automatic transport before approval. For budget_exceeded stop and use a capable client. Never silently increase the budget.
+- For retry_read wait for KV propagation and retry only the bound final file once within TTL. No Worker upload has started. For cleanup=review or interruption inspect the account, receipt ID and unique title. Clean up only a verified job-owned namespace. Keys expire independently. For stopped or an ambiguous result inspect live and staged versions before further action. Never replay writes blindly.
+- On persistent confirmed regression after a fresh read (wrong version, broken health, lost tools, permissions, timezone or coverage), use the preapproved rollback once if history and bindings still match. For transient OAuth or network failure, concurrent changes or uncertain state stop for review. Generate a fresh job with action=rollback, worker, endpoint, previous and next from the deployment receipt. Run `node openband-connector.mjs rollback.json recovery`, submit recovery/execute.js, then repeat verification against the previous version. This restores code only. Escalate if recovery fails.

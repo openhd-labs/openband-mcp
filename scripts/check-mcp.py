@@ -61,7 +61,7 @@ def main():
     rpc("notifications/initialized", {}, True)
     names = {tool["name"] for tool in rpc("tools/list", {})["tools"]}
     info = rpc("tools/call", {"name": "get_openband_version", "arguments": {}})["structuredContent"]
-    expected = os.getenv("OPENBAND_EXPECT_VERSION", "0.1.6").lstrip("v")
+    expected = os.getenv("OPENBAND_EXPECT_VERSION", "0.1.7").lstrip("v")
     required = {"get_health_context", "get_wearable_data_catalog", "check_for_updates"}
     legacy = expected in ("0.1.1", "0.1.2")
     if not legacy:

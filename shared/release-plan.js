@@ -41,8 +41,8 @@ export async function releasePlan(release,current,fetcher=fetch) {
   return {status:eligible?'ready':'manual_review',target:tag,artifacts,
     upgrade_methods:artifacts.connector ? ['cloudflare_connector','standalone_updater'] : ['standalone_updater'],
     ...(artifacts.connector && {connector:{provider_auth:'cloudflare_oauth',verification_auth:'openband_oauth',
-      requires_exported_token:false,preferred_transport:'inline_gzip',max_kv_chunks:3,
-      steps:['snapshot_openband','plan','confirm_target_once','apply','verify_openband','rollback_if_needed']}}),
+      requires_exported_token:false,preferred_transport:'auto',max_kv_chunks:2,default_argument_bytes:100000,max_execute_calls:3,
+      steps:['snapshot_openband','offline_plan','confirm_target_once','apply','verify_openband','rollback_if_needed']}}),
     preserve:data.preserve,migrations:data.migrations,compatibility:compatible,
     verification:checks,rollback:'Restore previous deployment version and verify. Storage is not reverted.'};
 }

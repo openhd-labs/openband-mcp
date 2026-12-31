@@ -9,7 +9,7 @@ import {connectorJob} from './connector-job.mjs';
 import {VERSION} from '../shared/updates.js';
 
 const tag='v'+VERSION;
-if(tag!=='v0.1.6'||process.env.GITHUB_REF_TYPE==='tag'&&process.env.GITHUB_REF_NAME!==tag)
+if(tag!=='v0.1.7'||process.env.GITHUB_REF_TYPE==='tag'&&process.env.GITHUB_REF_NAME!==tag)
   throw Error('Review the compatibility matrix for this release');
 const dest=resolve(process.argv[2]||'dist');
 mkdirSync(dest,{recursive:true});
@@ -34,7 +34,7 @@ const meta={main_module:'index.js',compatibility_date:cfg.compatibility_date,
   compatibility_flags:cfg.compatibility_flags,keep_bindings:['secret_text','plain_text','json'],
   bindings:[{name:'OPENBAND_DO',type:'inherit'}]};
 emit('worker-metadata.json',json(meta));
-const from=['0.1.1','0.1.2','0.1.3','0.1.4','0.1.5'];
+const from=['0.1.1','0.1.2','0.1.3','0.1.4','0.1.5','0.1.6'];
 const name='openband-worker-'+tag+'.js';
 const pinned={tag,meta,from,raw:sha256[name],gzip:sha256[name+'.gz'],
   url:'https://github.com/openhd-labs/openband-mcp/releases/download/'+tag+'/'+name};
@@ -49,7 +49,7 @@ emit('release-manifest.json',json({format:1,tag,sha256,migrations:[],
   preserve:['OPENBAND_DO','OPENBAND_READ_TOKEN','OPENBAND_INGEST_TOKEN','OPENBAND_TIMEZONE','all existing variables and secrets'],
   upgrade_methods:['cloudflare_connector','standalone_updater'],
   connector:{authorization:['cloudflare_oauth','openband_oauth'],requires_exported_token:false,
-    transports:['inline_gzip','direct_if_supported','approved_temporary_kv'],max_kv_chunks:3},
+    transports:['inline_gzip','approved_temporary_kv'],max_kv_chunks:2,default_argument_bytes:100000,max_execute_calls:3,offline_plan:true},
   compatibility:{from,storage_schema:1,rollback_supported:true,
     phone_reconfiguration_required:false,oauth_reauthorization_required:false,minimum_phone_version:null,
     phone_protocol:'unchanged',skill_version:VERSION,skill_update_required:false,
