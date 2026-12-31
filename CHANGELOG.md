@@ -1,5 +1,5 @@
-# OpenBand MCP v0.1.4
+# OpenBand MCP v0.1.5
 
-- Use the OpenBand phone app to pair your wearable and sync records. For local use, pair the phone bridge on the same network. For hosted use, configure Cloud Sync.
-- Local and hosted deployments retain personal baselines, Health Memory and morning reports. The synthetic demo remains available without a device.
-- Follow the [setup guide](https://github.com/openhd-labs/openband-mcp/blob/v0.1.4/INSTALL.md). Preserve your existing data, credentials and bindings when upgrading. Restart your local MCP client or redeploy your hosted service. Phone apps are released separately.
+- Upgrade a standard workers.dev deployment with a verified prebuilt Worker and an external Node.js updater. No local build or Wrangler login is needed for this upgrade path.
+- Review the release manifest and structured plans before confirming. Preserve variables, secrets and storage bindings. Verify the deployment and attempt compatible code rollback if verification fails.
+- See [Update OpenBand](https://github.com/openhd-labs/openband-mcp/blob/v0.1.5/UPDATE.md). The personal tool count remains 24. No mobile changes are required.

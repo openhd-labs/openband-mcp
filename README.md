@@ -47,7 +47,7 @@ For **local stdio**, ask the agent on your computer to list OpenBand tools and c
 Connect to https://YOUR-HOST/mcp using Streamable HTTP. Follow the read-only connection checklist at https://github.com/openhd-labs/openband-mcp/blob/main/INSTALL.md#remote-verification. Reuse existing settings. Use secure credential entry or OAuth 2.1, never ask for secrets in chat. Report the server version, tool count, memory access, available dates and last successful sync. Do not start measurements or change data.
 ```
 
-Expect **24 tools** on a default personal server running v0.1.3. A successful connection with no records means you still need a sync. See [Workers Error 1010](docs/WORKERS-1010.md) for HTTP client troubleshooting.
+Expect **24 tools** on a default personal server running v0.1.5. A successful connection with no records means you still need a sync. See [Workers Error 1010](docs/WORKERS-1010.md) for HTTP client troubleshooting.
 
 ## Ask your first question
 
@@ -78,6 +78,6 @@ Demo records are synthetic. Real data requires a compatible device or a populate
 - Save user-reported routines and check-ins with permission. Compare recorded events with later outcomes.
 - Check for releases and offer update instructions without letting a hosted MCP process replace its own code.
 
-[Agent Skill](skills/openband-health/SKILL.md) · [Updates and rollback](docs/UPDATES.md) · [Release notes](CHANGELOG.md) · [Security](SECURITY.md)
+[Agent Skill](skills/openband-health/SKILL.md) · [Upgrade an existing server](UPDATE.md) · [Rollback](docs/UPDATES.md) · [Release notes](CHANGELOG.md) · [Security](SECURITY.md)
 
 OpenBand is for personal wellness. Wearable estimates cannot diagnose a condition or guide treatment.

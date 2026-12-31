@@ -1,5 +1,6 @@
+import { releasePlan } from './release-plan.js';
 // Release discovery is read-only. No commands or release notes are executed here.
-export const VERSION = '0.1.4';
+export const VERSION = '0.1.5';
 export const USER_AGENT = 'OpenBand/' + VERSION;
 export const REPOSITORY = 'openhd-labs/openband-mcp';
 export const API = 'https://api.github.com/repos/' + REPOSITORY + '/releases/latest';
@@ -83,20 +84,29 @@ export function createUpdates({ deployment='local', automatic=false, offline=fal
     if (result.status!=='available') return content;
     return {...content,openband_update:{...result,requires_confirmation:true}};
   }
-  function instructions() {
+  async function instructions() {
     const action = {
       local:'After confirmation run openband update --target vX.Y.Z --yes from a managed installation. Restart your MCP client. For source installs follow INSTALL.md.',
       docker:'Ask the operator to back up the data volume, stage the stable release and run docker compose up -d --build openband-server from server/ outside MCP.',
-      cloudflare:'Ask the operator to deploy the stable release via Workers Builds or npm run cf:deploy from an authorized workstation. Preserve bindings, migrations and secrets.'
+      cloudflare:'Use the external verified Updater after one approval of the exact Worker and tag. See UPDATE.md. Never give this service deployment credentials.'
     }[deployment];
-    return {...info,action,requires_confirmation:true,releases:RELEASES};
+    const base={...info,action,requires_confirmation:true,releases:RELEASES};
+    if(offline) return {...base,status:'disabled'};
+    try {
+      const release=await latest(fetcher);
+      const target=release.tag_name;
+      if(!newer(target.slice(1))) return {...base,target,status:'current'};
+      if(deployment!=='cloudflare') return {...base,target,status:'available'};
+      try { return {...base,...await releasePlan(release,VERSION,fetcher)}; }
+      catch { return {...base,target,status:'manual_review'}; }
+    } catch { return {...base,status:'unavailable'}; }
   }
   function register(server) {
     for (const [name,description,fn] of [
       [UPDATE_TOOLS[0],'Report installed version and deployment without network access.',()=>healthMemory ? {...info,health_memory:healthMemory} : info],
       [UPDATE_TOOLS[1],'Check the official GitHub stable release, including a link to details. Never installs.',()=>check(true)],
       [UPDATE_TOOLS[2],'Describe the update procedure for this deployment. Does not run it.',instructions]
-    ]) server.registerTool(name,{description,inputSchema:{},annotations:{readOnlyHint:true,openWorldHint:name===UPDATE_TOOLS[1]}},
+    ]) server.registerTool(name,{description,inputSchema:{},annotations:{readOnlyHint:true,openWorldHint:name!==UPDATE_TOOLS[0]}},
       async()=>{const result=await fn();return {structuredContent:result,content:[{type:'text',text:JSON.stringify(result)}]};});
   }
   return {check,decorate,register,instructions};

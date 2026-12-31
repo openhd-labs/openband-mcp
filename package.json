@@ -1,6 +1,6 @@
 {
   "name": "@openhd-labs/openband-mcp",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "type": "module",
   "engines": {
@@ -25,7 +25,8 @@
     "zod": "^3.25.0"
   },
   "devDependencies": {
-    "wrangler": "^4.177.0"
+    "wrangler": "^4.177.0",
+    "esbuild": "0.28.2"
   },
   "license": "MIT"
 }

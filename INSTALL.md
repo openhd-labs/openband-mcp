@@ -2,6 +2,8 @@
 
 Use the latest **stable release** of [openhd-labs/openband-mcp](https://github.com/openhd-labs/openband-mcp/releases/latest). Treat this guide as an installation checklist. Never print secrets, replace a working setup without consent, or claim a device is connected based on demo output.
 
+For an existing Worker use [Update OpenBand](UPDATE.md). Ask once for the exact target and worker. Use the verified external updater for the approved batch. Respect mandatory platform prompts.
+
 ## 1. Check before changing anything
 
 1. Ask which mode only if unspecified. Inspect the active agent's MCP list, the existing OpenBand command or endpoint and its version. For Codex use `codex mcp list`. Check `command -v openband`, the managed path below and any previously registered source path. Do not print credentials from config files.

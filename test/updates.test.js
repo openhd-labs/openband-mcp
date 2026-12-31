@@ -64,7 +64,7 @@ test('managed install verifies bytes, reuses versions, switches and rolls back',
   const source=join(dir,'source');
   mkdirSync(join(source,'desktop'),{recursive:true});
   mkdirSync(join(source,'shared'));
-  for(const file of ['desktop/manage.js','shared/updates.js'])
+  for(const file of ['desktop/manage.js','shared/updates.js','shared/release-plan.js'])
     writeFileSync(join(source,file),readFileSync(new URL('../'+file,import.meta.url)));
   let tag='v1.0.0',data,corrupt=false;
   function prepare() {
